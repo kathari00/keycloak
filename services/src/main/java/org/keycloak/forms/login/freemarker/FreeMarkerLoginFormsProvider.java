@@ -94,8 +94,10 @@ import org.keycloak.services.messages.Messages;
 import org.keycloak.services.resources.LoginActionsService;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.theme.FreeMarkerException;
+import org.keycloak.theme.RealmLoginBranding;
 import org.keycloak.theme.TemplatingUtil;
 import org.keycloak.theme.Theme;
+import org.keycloak.theme.ThemeResourceDescriptor;
 import org.keycloak.theme.ThemeResources;
 import org.keycloak.theme.ThemeResourcesParser;
 import org.keycloak.theme.beans.AdvancedMessageFormatterMethod;
@@ -442,8 +444,19 @@ public class FreeMarkerLoginFormsProvider implements LoginFormsProvider {
 
         try {
             Properties properties = theme.getProperties();
+            ThemeResources resources = ThemeResourcesParser.parse(properties);
+            String brandingPath = RealmLoginBranding.stylesheetPath(session, realm);
+            if (brandingPath != null) {
+                // Add the same resource for current macros and custom templates using properties.styles.
+                // Do not change cached theme properties shared by other realms.
+                properties = (Properties) properties.clone();
+                properties.setProperty("styles", (properties.getProperty("styles", "") + " " + brandingPath).trim());
+                List<ThemeResourceDescriptor> styles = new ArrayList<>(resources.getStyles());
+                styles.add(ThemeResourceDescriptor.builder(brandingPath).build());
+                resources = new ThemeResources(styles, resources.getStylesCommon(), resources.getScripts(), resources.getFavicons());
+            }
             attributes.put("properties", properties);
-            attributes.put("themeResources", ThemeResourcesParser.parse(properties));
+            attributes.put("themeResources", resources);
             attributes.put("darkMode", "true".equals(properties.getProperty("darkMode"))
                     && realm.getAttribute("darkMode", true));
         } catch (IOException e) {

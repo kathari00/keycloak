@@ -45,6 +45,7 @@ import jakarta.ws.rs.core.UriBuilder;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.Provider;
 
+import org.keycloak.common.Profile;
 import org.keycloak.common.Version;
 import org.keycloak.common.util.MimeTypeUtil;
 import org.keycloak.encoding.ResourceEncodingHelper;
@@ -55,6 +56,7 @@ import org.keycloak.services.ServicesLogger;
 import org.keycloak.services.cors.Cors;
 import org.keycloak.services.util.CacheControlUtil;
 import org.keycloak.services.util.LocaleUtil;
+import org.keycloak.theme.RealmLoginBranding;
 import org.keycloak.theme.Theme;
 
 import org.jboss.logging.Logger;
@@ -96,6 +98,16 @@ public class ThemeResource {
         }
 
         try {
+            if (type.get() == Theme.Type.LOGIN && Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)
+                    && RealmLoginBranding.isStylesheetPath(path)
+                    && RESOURCE_TAG_PATTERN.matcher(version).matches()) {
+                // Realm styles are mutable, unlike static theme files. Do not send an ETag or use the shared resource cache.
+                String css = RealmLoginBranding.realmStylesheet(session, path);
+                Response.ResponseBuilder response = css == null ? Response.status(Response.Status.NOT_FOUND)
+                        : Response.ok(css, "text/css");
+                return response.header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+            }
+
             String contentType = MimeTypeUtil.getContentType(path);
             Theme theme = session.theme().getTheme(themeName, type.get());
 
