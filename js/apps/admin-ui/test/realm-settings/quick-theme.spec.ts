@@ -68,7 +68,9 @@ test.describe("Realm settings quick theme", () => {
     await colorInput.fill("#406A4D");
     await scenario.selectOption("reset-password");
     await expect(
-      page.frameLocator('[data-testid="quick-theme-preview"]').locator("form"),
+      page
+        .frameLocator('[data-testid="quick-theme-preview"]')
+        .locator("#kc-reset-password-form"),
     ).toBeVisible();
     expect(
       (await adminClient.getRealm(realmName))?.attributes?.[attribute],
