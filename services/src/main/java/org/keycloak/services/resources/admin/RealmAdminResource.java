@@ -161,6 +161,14 @@ public class RealmAdminResource {
         this.headers = session.getContext().getRequestHeaders();
     }
 
+    @Path("quick-theme-preview")
+    public QuickThemePreviewResource quickThemePreview() {
+        if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)) {
+            throw new NotFoundException();
+        }
+        return new QuickThemePreviewResource(session, auth);
+    }
+
     /**
      * Base path for importing clients under this realm.
      *
