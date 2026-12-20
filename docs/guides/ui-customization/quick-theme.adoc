@@ -19,6 +19,17 @@ For example:
 bin/kc.[sh|bat] start --features=quick-theme
 ----
 
+== Previewing and saving realm login branding
+
+In the *Quick Theme* tab, administrators who manage a realm can preview its installed login theme for a selected client.
+The preview renders the installed FreeMarker templates with example states and does not create an authentication session.
+Set the realm's login primary color, then save it to apply the change without exporting a JAR or restarting the server.
+Resetting the value restores the selected theme's own colors.
+
+The realm's color applies to login themes that load Keycloak's normal stylesheet list and use the login primary-color CSS contract.
+Overriding `template.ftl` is supported when the custom template still renders that stylesheet list.
+Quick Theme's JAR export remains available separately.
+
 == Setting logos and colors
 The "Quick Theme" tool is shown below.  The theme you create will extend the default {project_name} theme.  Therefore, when you want to create a new theme with the tool you will start out with the default colors and images.
 

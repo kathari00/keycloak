@@ -277,10 +277,12 @@ function RealmBrandingForm({
                       data-testid="quick-theme-preview"
                       title={t("quickThemePreviewTitle")}
                       sandbox=""
+                      tabIndex={-1}
+                      referrerPolicy="no-referrer"
                       srcDoc={preview.html}
                       width="100%"
                       height="560"
-                      style={{ border: 0 }}
+                      style={{ border: 0, pointerEvents: "none" }}
                     />
                   )}
                 </div>
