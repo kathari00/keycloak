@@ -9,15 +9,10 @@ import {
   Content,
   Form,
   FormGroup,
-  FormHelperText,
   FormSelect,
   FormSelectOption,
   Grid,
   GridItem,
-  HelperText,
-  HelperTextItem,
-  InputGroup,
-  InputGroupItem,
   PageSection,
   Spinner,
   TextInput,
@@ -31,6 +26,7 @@ import { useRealm } from "../../context/realm-context/RealmContext";
 import { fetchWithError } from "../../utils/fetchWithError";
 import { getAuthorizationHeaders } from "../../utils/getAuthorizationHeaders";
 import { joinPath } from "../../utils/joinPath";
+import { SharedBrandingPanel } from "./shared-branding/SharedBrandingPanel";
 
 const primaryColorAttribute = "quickTheme.login.primaryColor";
 const hexColor = /^#[0-9a-f]{6}$/i;
@@ -163,47 +159,20 @@ function RealmBrandingForm({
                   }
                 }}
               >
-                <FormGroup
-                  fieldId="quick-theme-hex"
-                  label={t("quickThemePrimaryColor")}
-                >
-                  <InputGroup>
-                    <InputGroupItem isFill>
-                      <TextInput
-                        id="quick-theme-hex"
-                        data-testid="quick-theme-hex"
-                        aria-describedby="quick-theme-hex-help"
-                        placeholder="#0066CC"
-                        value={color}
-                        onChange={(_, value) => setColor(value)}
-                        validated={validColor ? "default" : "error"}
-                        isDisabled={saving}
-                      />
-                    </InputGroupItem>
-                    <InputGroupItem>
-                      <input
-                        type="color"
-                        aria-label={t("quickThemePickPrimaryColor")}
-                        disabled={saving}
-                        value={hexColor.test(color) ? color : "#0066CC"}
-                        onChange={(event) => setColor(event.target.value)}
-                      />
-                    </InputGroupItem>
-                  </InputGroup>
-                  <FormHelperText>
-                    <HelperText id="quick-theme-hex-help">
-                      <HelperTextItem
-                        variant={validColor ? "default" : "error"}
-                      >
-                        {t(
-                          validColor
-                            ? "quickThemePrimaryColorHelp"
-                            : "quickThemePrimaryColorInvalid",
-                        )}
-                      </HelperTextItem>
-                    </HelperText>
-                  </FormHelperText>
-                </FormGroup>
+                <SharedBrandingPanel
+                  primaryColor={color || null}
+                  disabled={saving}
+                  onPrimaryColorChange={(value) => setColor(value ?? "")}
+                  labels={{
+                    primaryColor: t("quickThemePrimaryColor"),
+                    picker: t("quickThemePickPrimaryColor"),
+                    inherit: t("quickThemeResetBranding"),
+                    importPreset: t("quickThemeImportBranding"),
+                    exportPreset: t("quickThemeExportBranding"),
+                    invalidColor: t("quickThemePrimaryColorInvalid"),
+                    invalidPreset: t("quickThemeInvalidBranding"),
+                  }}
+                />
                 <div>
                   <Button
                     type="submit"
@@ -212,18 +181,6 @@ function RealmBrandingForm({
                     isLoading={saving}
                   >
                     {t("save")}
-                  </Button>{" "}
-                  <Button
-                    type="button"
-                    variant="link"
-                    data-testid="quick-theme-reset"
-                    isDisabled={(!savedColor && !color) || saving}
-                    onClick={() => {
-                      if (savedColor) void save("");
-                      else setColor("");
-                    }}
-                  >
-                    {t("quickThemeResetBranding")}
                   </Button>
                 </div>
               </Form>

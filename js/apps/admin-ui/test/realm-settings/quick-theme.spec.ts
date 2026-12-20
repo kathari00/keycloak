@@ -66,6 +66,16 @@ test.describe("Realm settings quick theme", () => {
     await expect(iframe).toHaveAttribute("sandbox", "");
 
     await colorInput.fill("#406A4D");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId("quick-theme-preset-export").click();
+    const download = await downloadPromise;
+    const exported = await download.createReadStream();
+    const pieces: Buffer[] = [];
+    for await (const piece of exported) pieces.push(Buffer.from(piece));
+    expect(JSON.parse(Buffer.concat(pieces).toString())).toEqual({
+      version: 1,
+      primaryColor: "#406A4D",
+    });
     await scenario.selectOption("reset-password");
     await expect(
       page
@@ -84,7 +94,12 @@ test.describe("Realm settings quick theme", () => {
       )
       .toBe("#406A4D");
 
-    await page.getByTestId("quick-theme-reset").click();
+    await page.getByTestId("quick-theme-preset-file").setInputFiles({
+      name: "theme-default.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ version: 1, primaryColor: null })),
+    });
+    await page.getByTestId("quick-theme-save").click();
     await expect
       .poll(
         async () =>
