@@ -16,6 +16,8 @@ import {
   GridItem,
   HelperText,
   HelperTextItem,
+  InputGroup,
+  InputGroupItem,
   PageSection,
   Spinner,
   TextInput,
@@ -165,16 +167,29 @@ function RealmBrandingForm({
                   fieldId="quick-theme-hex"
                   label={t("quickThemePrimaryColor")}
                 >
-                  <TextInput
-                    id="quick-theme-hex"
-                    data-testid="quick-theme-hex"
-                    aria-describedby="quick-theme-hex-help"
-                    placeholder="#0066CC"
-                    value={color}
-                    onChange={(_, value) => setColor(value)}
-                    validated={validColor ? "default" : "error"}
-                    isDisabled={saving}
-                  />
+                  <InputGroup>
+                    <InputGroupItem isFill>
+                      <TextInput
+                        id="quick-theme-hex"
+                        data-testid="quick-theme-hex"
+                        aria-describedby="quick-theme-hex-help"
+                        placeholder="#0066CC"
+                        value={color}
+                        onChange={(_, value) => setColor(value)}
+                        validated={validColor ? "default" : "error"}
+                        isDisabled={saving}
+                      />
+                    </InputGroupItem>
+                    <InputGroupItem>
+                      <input
+                        type="color"
+                        aria-label={t("quickThemePickPrimaryColor")}
+                        disabled={saving}
+                        value={hexColor.test(color) ? color : "#0066CC"}
+                        onChange={(event) => setColor(event.target.value)}
+                      />
+                    </InputGroupItem>
+                  </InputGroup>
                   <FormHelperText>
                     <HelperText id="quick-theme-hex-help">
                       <HelperTextItem
@@ -248,7 +263,7 @@ function RealmBrandingForm({
                 </FormGroup>
                 <div aria-live="polite">
                   {preview.status === "loading" && (
-                    <Spinner aria-label={t("loading")} />
+                    <Spinner aria-label={t("spinnerLoading")} />
                   )}
                   {preview.status === "error" && (
                     <Alert

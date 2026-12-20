@@ -7,7 +7,13 @@ import { goToRealm, goToRealmSettings } from "../utils/sidebar.ts";
 test.describe("Realm settings quick theme", () => {
   const realmName = `quick-theme-${uuid()}`;
 
-  test.beforeAll(() => adminClient.createRealm(realmName));
+  test.beforeAll(() =>
+    adminClient.createRealm(realmName, {
+      loginTheme: "keycloak.v3",
+      resetPasswordAllowed: true,
+      attributes: { "quick-theme-test.preserve": "true" },
+    }),
+  );
   test.afterAll(() => adminClient.deleteRealm(realmName));
 
   test.beforeEach(async () => {
@@ -40,5 +46,53 @@ test.describe("Realm settings quick theme", () => {
     await expect(
       page.locator(".login-preview .pf-v6-c-login__main"),
     ).toBeVisible();
+  });
+
+  test("previews login branding as a draft and saves or removes the realm override", async ({
+    page,
+  }) => {
+    const attribute = "quickTheme.login.primaryColor";
+    await login(page);
+    await goToRealm(page, realmName);
+    await goToRealmSettings(page);
+    await page.getByTestId("rs-themes-tab").click();
+    await page.getByTestId("quickTheme-tab").click();
+
+    const colorInput = page.getByTestId("quick-theme-hex");
+    const iframe = page.getByTestId("quick-theme-preview");
+    const scenario = page.getByTestId("quick-theme-page");
+
+    await expect(iframe).toBeVisible();
+    await expect(iframe).toHaveAttribute("sandbox", "");
+
+    await colorInput.fill("#406A4D");
+    await scenario.selectOption("reset-password");
+    await expect(
+      page.frameLocator('[data-testid="quick-theme-preview"]').locator("form"),
+    ).toBeVisible();
+    expect(
+      (await adminClient.getRealm(realmName))?.attributes?.[attribute],
+    ).toBeUndefined();
+
+    await page.getByTestId("quick-theme-save").click();
+    await expect
+      .poll(
+        async () =>
+          (await adminClient.getRealm(realmName))?.attributes?.[attribute],
+      )
+      .toBe("#406A4D");
+
+    await page.getByTestId("quick-theme-reset").click();
+    await expect
+      .poll(
+        async () =>
+          (await adminClient.getRealm(realmName))?.attributes?.[attribute],
+      )
+      .toBeUndefined();
+    expect(
+      (await adminClient.getRealm(realmName))?.attributes?.[
+        "quick-theme-test.preserve"
+      ],
+    ).toBe("true");
   });
 });
