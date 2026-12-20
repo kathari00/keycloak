@@ -280,9 +280,12 @@ function RealmBrandingForm({
                       tabIndex={-1}
                       referrerPolicy="no-referrer"
                       srcDoc={preview.html}
-                      width="100%"
-                      height="560"
-                      style={{ border: 0, pointerEvents: "none" }}
+                      style={{
+                        width: "100%",
+                        height: "clamp(340px, 60vh, 560px)",
+                        border: 0,
+                        pointerEvents: "none",
+                      }}
                     />
                   )}
                 </div>
