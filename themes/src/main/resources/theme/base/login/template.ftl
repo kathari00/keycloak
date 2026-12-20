@@ -169,21 +169,22 @@
 </head>
 
 <body id="keycloak-bg" class="${properties.kcBodyClass!}" data-page-id="${bodyPageId}">
-<div class="${properties.kcLogin!}">
-  <div class="${properties.kcLoginContainer!}">
+<#-- Stable styling hooks shared across login themes; the theme owns layout and appearance. -->
+<div data-kc-part="layout" class="${properties.kcLogin!}">
+  <div data-kc-part="container" class="${properties.kcLoginContainer!}">
     <header id="kc-header" class="${properties.kcLoginHeader!}">
       <@loginHeader.content brandName=brandName/>
     </header>
     <#if displayMain>
-    <main class="${properties.kcLoginMain!}">
-      <div class="${properties.kcLoginMainHeader!}">
+    <main data-kc-part="card" class="${properties.kcLoginMain!}">
+      <div data-kc-part="card-header" class="${properties.kcLoginMainHeader!}">
         <h1 class="${properties.kcLoginMainTitle!}" id="kc-page-title"><#nested "header"></h1>
         <#if headerDescription?has_content>
             <p class="${properties.kcLoginMainHeaderDescription!}">${headerDescription}</p>
         </#if>
         <@languageSelector.select/>
       </div>
-      <div class="${properties.kcLoginMainBody!}">
+      <div data-kc-part="card-body" class="${properties.kcLoginMainBody!}">
         <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
             <#if displayRequiredFields>
                 <div class="${properties.kcContentWrapperClass!}">
