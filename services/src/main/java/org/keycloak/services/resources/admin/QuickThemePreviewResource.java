@@ -98,13 +98,13 @@ public final class QuickThemePreviewResource {
             }
             try (Response rendered = forms.render(page)) {
                 if (rendered.getStatus() != 200 || !(rendered.getEntity() instanceof String html)) {
-                    return Response.status(Response.Status.UNPROCESSABLE_ENTITY)
+                    return Response.status(422)
                             .entity("This installed theme could not render the selected preview without a login session.").type(MediaType.TEXT_PLAIN).build();
                 }
                 if (css != null) {
                     Matcher head = HEAD_END.matcher(html);
                     if (!head.find()) {
-                        return Response.status(Response.Status.UNPROCESSABLE_ENTITY)
+                        return Response.status(422)
                                 .entity("This theme has no head element for the draft stylesheet.").type(MediaType.TEXT_PLAIN).build();
                     }
                     html = html.substring(0, head.start()) + "<style>" + css + "</style>" + html.substring(head.start());
