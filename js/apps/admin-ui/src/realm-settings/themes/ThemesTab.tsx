@@ -9,6 +9,7 @@ import { useRealm } from "../../context/realm-context/RealmContext";
 import useIsFeatureEnabled, { Feature } from "../../utils/useIsFeatureEnabled";
 import { ThemesTabType, toThemesTab } from "../routes/ThemesTab";
 import { QuickTheme } from "./QuickTheme";
+import { RealmBrandingEditor } from "./RealmBrandingEditor";
 import { ThemeSettingsTab } from "./ThemeSettings";
 
 type ThemesTabProps = {
@@ -56,6 +57,7 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
         data-testid="quickTheme-tab"
         {...quickThemeTab}
       >
+        <RealmBrandingEditor realm={realm} />
         <QuickTheme realm={realm} />
       </Tab>
     </RoutableTabs>
