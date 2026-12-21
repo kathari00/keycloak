@@ -30,6 +30,7 @@ test.describe("Realm settings quick theme", () => {
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
     await page.getByTestId("rs-themes-tab").click();
+    await page.getByTestId("quickTheme-tab").click();
 
     const toolbar = page.getByRole("group", { name: "Realm login branding" });
     const scenario = toolbar.getByTestId("quick-theme-page");
@@ -94,22 +95,27 @@ test.describe("Realm settings quick theme", () => {
     await goToRealmSettings(page);
     await page.getByTestId("rs-themes-tab").click();
 
-    const themes = page.getByTestId("themes-editor-tab");
-    const jar = page.getByTestId("themeJar-tab");
+    const themes = page.getByTestId("themes-settings-tab");
+    const editor = page.getByTestId("quickTheme-tab");
+    const jar = page.getByRole("button", { name: "Theme JAR", exact: true });
     const color = page.getByTestId("quick-theme-hex");
     const file = page.getByTestId("theme-jar-file");
     const save = page.getByTestId("quick-theme-save");
 
     await expect(themes).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("theme-selection")).toBeVisible();
-    await expect(file).toBeHidden();
-    await color.fill("#406A4D");
-    await jar.click();
-    await expect(page).toHaveURL(/\/realm-settings\/themes\/themeJar$/);
-    await expect(file).toBeVisible();
-    await expect(jar).toBeFocused();
+    for (const id of ["login", "account", "admin", "email"]) {
+      await expect(page.locator(`#kc-${id}-theme`)).toBeVisible();
+    }
     await expect(color).toBeHidden();
+    await expect(jar).toBeHidden();
+    await editor.click();
+    await expect(page).toHaveURL(/\/realm-settings\/themes\/quickTheme$/);
+    await expect(jar).toBeVisible();
+    await expect(file).toBeHidden();
+    await expect(page.locator("#kc-login-theme")).toBeHidden();
+    await color.fill("#406A4D");
     await themes.click();
+    await editor.click();
     await expect(color).toHaveValue("#406A4D");
 
     const zip = new JSZip();
@@ -141,7 +147,9 @@ test.describe("Realm settings quick theme", () => {
       buffer: await zip.generateAsync({ type: "nodebuffer" }),
     });
     await page.getByTestId("theme-jar-edit").click();
-    await expect(themes).toHaveAttribute("aria-selected", "true");
+    await expect(editor).toHaveAttribute("aria-selected", "true");
+    await expect(jar).toBeFocused();
+    await expect(file).toBeHidden();
     await expect(color).toHaveValue("#813346");
     await expect(save).toBeEnabled();
     await color.fill("#235831");
@@ -171,10 +179,10 @@ test.describe("Realm settings quick theme", () => {
     ).toBeUndefined();
 
     await page.reload();
-    await expect(jar).toHaveAttribute("aria-selected", "true", {
+    await expect(editor).toHaveAttribute("aria-selected", "true", {
       timeout: 30_000,
     });
-    await expect(file).toBeVisible();
+    await expect(file).toBeHidden();
   });
 
   test("previews login branding as a draft and saves or removes the realm override", async ({
@@ -185,6 +193,7 @@ test.describe("Realm settings quick theme", () => {
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
     await page.getByTestId("rs-themes-tab").click();
+    await page.getByTestId("quickTheme-tab").click();
 
     const colorInput = page.getByTestId("quick-theme-hex");
     const iframe = page.getByTestId("quick-theme-preview");

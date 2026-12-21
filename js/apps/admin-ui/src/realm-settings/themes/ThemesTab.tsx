@@ -6,9 +6,9 @@ import {
   Tab,
   TabTitleText,
 } from "@patternfly/react-core";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch, useNavigate } from "react-router-dom";
+import { useMatch } from "react-router-dom";
 import {
   RoutableTabs,
   useRoutableTab,
@@ -17,12 +17,11 @@ import { useAccess } from "../../context/access/Access";
 import { useRealm } from "../../context/realm-context/RealmContext";
 import type { Environment } from "../../environment-types";
 import useIsFeatureEnabled, { Feature } from "../../utils/useIsFeatureEnabled";
-import { toRealmSettings } from "../routes/RealmSettings";
 import { toThemesTab } from "../routes/ThemesTab";
 import { readRealmBranding, RealmBrandingEditor } from "./RealmBrandingEditor";
-import { ThemeJarPanel } from "./ThemeJarPanel";
-import type { ThemeArchive } from "./theme-jar";
 import type { Branding } from "./shared-branding/preset";
+import type { ThemeArchive } from "./theme-jar";
+import { ThemeJarPanel } from "./ThemeJarPanel";
 import { ThemeSettingsTab } from "./ThemeSettings";
 
 type ThemesTabProps = {
@@ -36,15 +35,25 @@ export default function ThemesTab(props: ThemesTabProps) {
 
 function RealmThemesTab({ realm, save }: ThemesTabProps) {
   const { t } = useTranslation();
-  const isFeatureEnabled = useIsFeatureEnabled();
-  const quickThemeEnabled = isFeatureEnabled(Feature.QuickTheme);
-  const { environment } = useEnvironment<Environment>();
+  const { realm: realmName } = useRealm();
   const { hasAccess } = useAccess();
-  const canManage = hasAccess("manage-realm");
+  const { environment } = useEnvironment<Environment>();
   const development = !!environment.themePreviewDevMode;
-  const legacySettings = useMatch("/:realm/realm-settings/themes/settings");
-  const jarSelected = useMatch("/:realm/realm-settings/themes/themeJar");
-  const navigate = useNavigate();
+  const quickThemeEnabled = useIsFeatureEnabled()(Feature.QuickTheme);
+  const oldJarPath = useMatch("/:realm/realm-settings/themes/themeJar");
+  const oldPreviewPath = useMatch("/:realm/realm-settings/themes/themePreview");
+  const quickPath = useMatch("/:realm/realm-settings/themes/quickTheme");
+  const quickSelected = !!(quickPath || oldJarPath || oldPreviewPath);
+  const settingsLocation = toThemesTab({ realm: realmName, tab: "settings" });
+  const quickThemeLocation = toThemesTab({
+    realm: realmName,
+    tab: "quickTheme",
+  });
+  const settingsTab = useRoutableTab(settingsLocation);
+  const quickThemeTab = useRoutableTab(quickThemeLocation);
+
+  const fileToggleId = useId();
+  const [filesOpen, setFilesOpen] = useState(!!oldJarPath);
   const [archive, setArchive] = useState<ThemeArchive>();
   const [imported, setImported] = useState<ThemeArchive>();
   const [draft, setDraft] = useState<Branding>();
@@ -52,77 +61,66 @@ function RealmThemesTab({ realm, save }: ThemesTabProps) {
     branding: Branding;
     legacy: boolean;
   }>();
-  const [settingsOpen, setSettingsOpen] = useState(!!legacySettings);
-  const { realm: realmName } = useRealm();
-  const themesLocation = toRealmSettings({ realm: realmName, tab: "themes" });
-  const themesTab = useRoutableTab(themesLocation);
-  const themeJarTab = useRoutableTab(
-    toThemesTab({ realm: realmName, tab: "themeJar" }),
-  );
 
-  if (!canManage || (!quickThemeEnabled && !development)) {
+  if (!hasAccess("manage-realm") || (!quickThemeEnabled && !development)) {
     return <ThemeSettingsTab realm={realm} save={save} />;
   }
 
-  const themes = (
-    <>
-      <PageSection>
-        <ExpandableSection
-          toggleText={t("themeSelection")}
-          isExpanded={settingsOpen}
-          onToggle={(_, expanded) => setSettingsOpen(expanded)}
-          data-testid="theme-selection"
-        >
-          {settingsOpen && <ThemeSettingsTab realm={realm} save={save} />}
-        </ExpandableSection>
-      </PageSection>
-      <RealmBrandingEditor
-        realm={realm}
-        development={development}
-        imported={importRequest}
-        onDraftChange={setDraft}
-      />
-    </>
-  );
-
   return (
     <RoutableTabs
-      defaultLocation={themesLocation}
+      defaultLocation={quickSelected ? quickThemeLocation : settingsLocation}
       aria-label={t("themes")}
       unmountOnExit={false}
     >
       <Tab
-        id="themes-editor"
+        id="themes-settings"
         title={<TabTitleText>{t("themes")}</TabTitleText>}
-        data-testid="themes-editor-tab"
-        {...themesTab}
+        data-testid="themes-settings-tab"
+        {...settingsTab}
       >
-        {themes}
+        {!quickSelected && <ThemeSettingsTab realm={realm} save={save} />}
       </Tab>
       <Tab
-        id="themeJar"
-        title={<TabTitleText>{t("quickThemeJarTab")}</TabTitleText>}
-        data-testid="themeJar-tab"
-        {...themeJarTab}
+        id="quickTheme"
+        title={<TabTitleText>{t("quickTheme")}</TabTitleText>}
+        data-testid="quickTheme-tab"
+        {...quickThemeTab}
       >
-        {jarSelected && (
-          <ThemeJarPanel
-            realmName={realmName}
-            draft={draft ?? readRealmBranding(realm)}
-            archive={archive}
-            editingArchive={archive !== undefined && archive === imported}
-            onArchiveChange={setArchive}
-            onEdit={(selected) => {
-              if (!selected.branding) return;
-              setImported(selected);
-              setImportRequest({
-                branding: selected.branding,
-                legacy: selected.legacy,
-              });
-              void navigate(themesLocation);
-            }}
-          />
-        )}
+        <PageSection>
+          <ExpandableSection
+            toggleId={fileToggleId}
+            toggleText={t("quickThemeJarTab")}
+            isExpanded={filesOpen}
+            onToggle={(_, expanded) => setFilesOpen(expanded)}
+            data-testid="theme-jar-section"
+          >
+            {filesOpen && (
+              <ThemeJarPanel
+                realmName={realmName}
+                draft={draft ?? readRealmBranding(realm)}
+                archive={archive}
+                editingArchive={archive !== undefined && archive === imported}
+                onArchiveChange={setArchive}
+                onEdit={(selected) => {
+                  if (!selected.branding) return;
+                  setImported(selected);
+                  setImportRequest({
+                    branding: selected.branding,
+                    legacy: selected.legacy,
+                  });
+                  document.getElementById(fileToggleId)?.focus();
+                  setFilesOpen(false);
+                }}
+              />
+            )}
+          </ExpandableSection>
+        </PageSection>
+        <RealmBrandingEditor
+          realm={realm}
+          development={development}
+          imported={importRequest}
+          onDraftChange={setDraft}
+        />
       </Tab>
     </RoutableTabs>
   );
