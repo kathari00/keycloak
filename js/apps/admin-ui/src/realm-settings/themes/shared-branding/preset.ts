@@ -111,13 +111,14 @@ const layouts: Record<string, Record<string, string>> = {
     display: "grid",
   },
   split: {
-    columns: "minmax(0,1.15fr) minmax(0,1fr)",
-    areas: '"main header"',
-    width: "min(70rem,100% - 3rem)",
+    columns: "minmax(0,.88fr) minmax(0,1.12fr)",
+    areas: '"header main"',
+    width: "min(64rem,100% - 3rem)",
     gap: "0",
     align: "stretch",
     display: "grid",
     "brand-padding": "clamp(1.5rem,4vw,3rem)",
+    "brand-text": "#fff",
     "panel-spacing": "0",
     "panel-radius": "0",
     "panel-shadow": "none",
@@ -131,6 +132,16 @@ const layouts: Record<string, Record<string, string>> = {
       "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)",
   },
 };
+
+function foregroundLightness(color: string): string {
+  const [r, g, b] = [1, 3, 5].map((index) => {
+    const srgb = parseInt(color.slice(index, index + 2), 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(0.0525) - 0.05
+    ? "0%"
+    : "100%";
+}
 
 export function buildBrandingTokens(input: Branding): Record<string, string> {
   const branding = readBranding(input);
@@ -148,17 +159,16 @@ export function buildBrandingTokens(input: Branding): Record<string, string> {
     }
   }
   if (branding.primaryColor) {
-    const [r, g, b] = [1, 3, 5].map((index) => {
-      const srgb =
-        parseInt(branding.primaryColor!.slice(index, index + 2), 16) / 255;
-      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-    });
-    tokens["--quickstart-primary-invert-l"] =
-      0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(0.0525) - 0.05
-        ? "0%"
-        : "100%";
+    tokens["--quickstart-primary-invert-l"] = foregroundLightness(
+      branding.primaryColor,
+    );
   }
-  if (branding.backgroundColor) tokens["--quickstart-bg-image"] = "none";
+  if (branding.backgroundColor) {
+    tokens["--quickstart-bg-image"] = "none";
+    tokens["--quickstart-bg-invert-l"] = foregroundLightness(
+      branding.backgroundColor,
+    );
+  }
   if (branding.cardRadius)
     tokens["--quickstart-border-radius"] = radius[branding.cardRadius];
   if (branding.cardShadow)

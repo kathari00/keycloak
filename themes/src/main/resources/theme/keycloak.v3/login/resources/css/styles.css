@@ -49,6 +49,7 @@
         box-shadow: var(--quickstart-layout-surface-shadow, none);
 
         > #kc-header {
+            --kc-login-brand-color: var(--quickstart-layout-brand-text, hsl(0 0% var(--quickstart-bg-invert-l, 100%)));
             padding: var(--quickstart-layout-brand-padding, var(--pf-v6-c-login__header--Padding, 0));
             background-color: var(--quickstart-layout-brand-background, transparent);
             border-radius: var(--quickstart-layout-panel-radius, var(--quickstart-border-radius, var(--pf-t--global--border--radius--large)));
@@ -235,7 +236,7 @@ div.kc-logo-text span {
     letter-spacing: 3px;
     line-height: 1.2em;
     white-space: normal;
-    color: #fff !important;
+    color: var(--kc-login-brand-color, hsl(0 0% var(--quickstart-bg-invert-l, 100%))) !important;
     text-align: center;
 }
 

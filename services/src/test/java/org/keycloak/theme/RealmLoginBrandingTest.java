@@ -55,11 +55,13 @@ public class RealmLoginBrandingTest {
         String css = RealmLoginBranding.brandingStylesheet(settings::get);
         assertTrue(css.contains("--quickstart-secondary-color-dark: #345678;"));
         assertTrue(css.contains("--quickstart-bg-image: none;"));
+        assertTrue(css.contains("--quickstart-bg-invert-l: 0%;"));
+        assertTrue(css.contains("--quickstart-layout-brand-text: #fff;"));
         assertTrue(css.contains("--quickstart-border-radius: 8px;"));
         assertTrue(css.contains("--quickstart-card-shadow: 0 8px 32px"));
         assertTrue(css.contains("--quickstart-font-family: system-ui;"));
         assertTrue(css.contains("--quickstart-heading-font-family: serif;"));
-        assertTrue(css.contains("--quickstart-layout-areas: \"main header\";"));
+        assertTrue(css.contains("--quickstart-layout-areas: \"header main\";"));
         assertTrue(css.contains("--quickstart-layout-surface-clip: hidden;"));
         assertTrue(css.contains("--quickstart-layout-panel-spacing: 0;"));
         assertTrue(css.contains("--quickstart-layout-panel-radius: 0;"));
