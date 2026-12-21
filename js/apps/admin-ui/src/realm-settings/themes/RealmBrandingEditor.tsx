@@ -270,21 +270,6 @@ function RealmBrandingForm({
   return (
     <PageSection data-testid="quick-theme-branding">
       <div className="kc-realm-branding">
-        {!readOnly && (
-          <div className="kc-realm-branding__settings">
-            <Button
-              variant="secondary"
-              icon={<RhUiSidebarIcon />}
-              isClicked={sidebarOpen}
-              aria-expanded={sidebarOpen}
-              aria-controls={sidebarId}
-              onClick={() => setSidebarOpen((open) => !open)}
-              data-testid="quick-theme-toggle-settings"
-            >
-              {t("quickThemeSettings")}
-            </Button>
-          </div>
-        )}
         <Toolbar
           aria-label={t(
             readOnly ? "quickThemeClientPreview" : "quickThemeRealmBranding",
@@ -373,24 +358,37 @@ function RealmBrandingForm({
         </Toolbar>
         <div className="kc-realm-branding__workspace">
           {!readOnly && (
-            <aside
-              id={sidebarId}
-              hidden={!sidebarOpen}
-              aria-label={t("quickThemeSettings")}
-              className="kc-realm-branding__sidebar"
-            >
-              <Panel variant="bordered">
-                <PanelMain>
-                  <PanelMainBody>
-                    <SharedBrandingPanel
-                      branding={branding}
-                      onBrandingChange={setBranding}
-                      disabled={saving}
-                    />
-                  </PanelMainBody>
-                </PanelMain>
-              </Panel>
-            </aside>
+            <div className="kc-realm-branding__settings">
+              <Button
+                variant="secondary"
+                icon={<RhUiSidebarIcon />}
+                isClicked={sidebarOpen}
+                aria-expanded={sidebarOpen}
+                aria-controls={sidebarId}
+                onClick={() => setSidebarOpen((open) => !open)}
+                data-testid="quick-theme-toggle-settings"
+              >
+                {t("quickThemeSettings")}
+              </Button>
+              <aside
+                id={sidebarId}
+                hidden={!sidebarOpen}
+                aria-label={t("quickThemeSettings")}
+                className="kc-realm-branding__sidebar"
+              >
+                <Panel variant="bordered">
+                  <PanelMain>
+                    <PanelMainBody>
+                      <SharedBrandingPanel
+                        branding={branding}
+                        onBrandingChange={setBranding}
+                        disabled={saving}
+                      />
+                    </PanelMainBody>
+                  </PanelMain>
+                </Panel>
+              </aside>
+            </div>
           )}
           <div className="kc-realm-branding__preview">
             <div aria-live="polite">

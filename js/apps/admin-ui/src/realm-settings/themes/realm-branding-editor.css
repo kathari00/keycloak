@@ -3,7 +3,13 @@
 }
 
 .kc-realm-branding__settings {
-  margin-block-end: var(--pf-t--global--spacer--sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
+.kc-realm-branding__settings > button {
+  align-self: flex-start;
 }
 
 .kc-realm-branding__toolbar {
@@ -75,17 +81,19 @@
 }
 
 @container kc-realm-branding (min-width: 62rem) {
-  .kc-realm-branding__workspace {
+  .kc-realm-branding__workspace:has(.kc-realm-branding__sidebar:not([hidden])) {
     flex-direction: row;
     align-items: flex-start;
   }
 
-  .kc-realm-branding__sidebar {
+  .kc-realm-branding__workspace:has(.kc-realm-branding__sidebar:not([hidden]))
+    > .kc-realm-branding__settings {
     flex: 0 0 17rem;
     min-inline-size: 0;
   }
 
-  .kc-realm-branding__preview {
+  .kc-realm-branding__workspace:has(.kc-realm-branding__sidebar:not([hidden]))
+    > .kc-realm-branding__preview {
     flex: 1 1 0;
   }
 }

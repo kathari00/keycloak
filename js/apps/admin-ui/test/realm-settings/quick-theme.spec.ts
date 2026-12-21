@@ -22,7 +22,7 @@ test.describe("Realm settings quick theme", () => {
     test.skip(!enabled, "QUICK_THEME feature is not enabled on this server.");
   });
 
-  test("places Theme settings above the toolbar and keeps Save theme focusable", async ({
+  test("places Theme settings directly above its controls and keeps Save theme focusable", async ({
     page,
   }) => {
     await login(page);
@@ -42,10 +42,11 @@ test.describe("Realm settings quick theme", () => {
 
     const toggleBounds = (await toggle.boundingBox())!;
     const toolbarBounds = (await toolbar.boundingBox())!;
-    expect(toggleBounds.y + toggleBounds.height).toBeLessThan(toolbarBounds.y);
-    await toggle.focus();
-    await page.keyboard.press("Tab");
-    await expect(scenario).toBeFocused();
+    const layout = page.getByTestId("quick-theme-layout");
+    const layoutBounds = (await layout.boundingBox())!;
+    expect(toolbarBounds.y + toolbarBounds.height).toBeLessThan(toggleBounds.y);
+    expect(toggleBounds.y + toggleBounds.height).toBeLessThan(layoutBounds.y);
+    await scenario.focus();
 
     await page.keyboard.press("Tab");
     // Dev mode adds one focusable Reload preview action before Save.
@@ -70,14 +71,17 @@ test.describe("Realm settings quick theme", () => {
 
     const frame = page.frameLocator('[data-testid="quick-theme-preview"]');
     await expect(frame.locator("#kc-form-login")).toBeVisible();
-    await toggle.focus();
+    await page.keyboard.press("Tab");
+    await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("quick-theme-layout")).toBeHidden();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByTestId("quick-theme-layout")).toBeVisible();
+    await expect(layout).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(layout).toBeFocused();
   });
 
   test("previews login branding as a draft and saves or removes the realm override", async ({
