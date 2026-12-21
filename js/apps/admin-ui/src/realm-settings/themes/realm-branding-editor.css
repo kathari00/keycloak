@@ -7,9 +7,34 @@
   margin-block-end: var(--pf-t--global--spacer--md);
 }
 
-.kc-realm-branding__toolbar-fields {
-  flex-basis: min(100%, 22rem);
+.kc-realm-branding__scenario {
   min-inline-size: 0;
+}
+
+.kc-realm-branding__scenario select,
+.kc-realm-branding__sidebar .kc-shared-branding__fields select {
+  inline-size: 100%;
+}
+
+.kc-realm-branding__sidebar .kc-shared-branding__fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kc-realm-branding__sidebar .kc-shared-branding__fields > div {
+  min-inline-size: 0;
+}
+
+.kc-realm-branding__sidebar .kc-shared-branding__row {
+  flex-wrap: nowrap;
+}
+
+.kc-realm-branding__sidebar .kc-shared-branding__row input[type="text"] {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.kc-realm-branding__sidebar .kc-shared-branding__row input[type="color"] {
+  flex: 0 0 2.75rem;
 }
 
 .kc-realm-branding__workspace {

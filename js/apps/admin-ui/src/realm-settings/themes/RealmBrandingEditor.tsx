@@ -226,13 +226,9 @@ function RealmBrandingForm({
           className="kc-realm-branding__toolbar"
           inset={{ default: "insetNone" }}
         >
-          <ToolbarContent>
-            <ToolbarGroup
-              flexGrow={{ default: "flexGrow" }}
-              gap={{ default: "gapSm" }}
-              className="kc-realm-branding__toolbar-fields"
-            >
-              {!readOnly && (
+          {!readOnly && (
+            <ToolbarContent>
+              <ToolbarGroup gap={{ default: "gapSm" }}>
                 <ToolbarItem>
                   <Button
                     variant="secondary"
@@ -246,25 +242,7 @@ function RealmBrandingForm({
                     {t("quickThemeSettings")}
                   </Button>
                 </ToolbarItem>
-              )}
-              <ToolbarItem flexGrow={{ default: "flexGrow" }}>
-                <FormSelect
-                  aria-label={t("quickThemePreviewPage")}
-                  data-testid="quick-theme-page"
-                  value={page}
-                  onChange={(_, value) => setPage(value as Page)}
-                >
-                  {pages.map(([value, label]) => (
-                    <FormSelectOption
-                      key={value}
-                      value={value}
-                      label={t(label)}
-                    />
-                  ))}
-                </FormSelect>
-              </ToolbarItem>
-            </ToolbarGroup>
-            {!readOnly && (
+              </ToolbarGroup>
               <ToolbarGroup
                 align={{ default: "alignEnd" }}
                 gap={{ default: "gapSm" }}
@@ -287,7 +265,28 @@ function RealmBrandingForm({
                   </Button>
                 </ToolbarItem>
               </ToolbarGroup>
-            )}
+            </ToolbarContent>
+          )}
+          <ToolbarContent>
+            <ToolbarItem
+              flexGrow={{ default: "flexGrow" }}
+              className="kc-realm-branding__scenario"
+            >
+              <FormSelect
+                aria-label={t("quickThemePreviewPage")}
+                data-testid="quick-theme-page"
+                value={page}
+                onChange={(_, value) => setPage(value as Page)}
+              >
+                {pages.map(([value, label]) => (
+                  <FormSelectOption
+                    key={value}
+                    value={value}
+                    label={t(label)}
+                  />
+                ))}
+              </FormSelect>
+            </ToolbarItem>
           </ToolbarContent>
         </Toolbar>
         <div className="kc-realm-branding__workspace">

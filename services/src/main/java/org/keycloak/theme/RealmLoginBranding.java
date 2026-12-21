@@ -167,26 +167,30 @@ public final class RealmLoginBranding {
         if (!split && !"horizontal".equals(layout)) {
             return;
         }
-        token(css, "--quickstart-layout-columns", split ? "minmax(0,.88fr) minmax(0,1.12fr)" : "minmax(12rem,1fr) minmax(20rem,1.15fr)");
+        token(css, "--quickstart-layout-columns", split ? "minmax(0,.88fr) minmax(0,1.12fr)" : "minmax(0,.82fr) minmax(0,1.18fr)");
         token(css, "--quickstart-layout-areas", "\"header main\"");
-        token(css, "--quickstart-layout-width", split ? "min(64rem,100% - 3rem)" : "min(65rem,100% - 3rem)");
-        token(css, "--quickstart-layout-gap", split ? "0" : "clamp(1rem,4vw,4rem)");
+        token(css, "--quickstart-layout-width", split ? "min(64rem,100% - 3rem)" : "min(61rem,100% - 3rem)");
+        token(css, "--quickstart-layout-gap", split ? "0" : "clamp(.75rem,2vw,2rem)");
         token(css, "--quickstart-layout-align", split ? "stretch" : "center");
-        token(css, "--quickstart-layout-brand-padding", split ? "clamp(1.5rem,4vw,3rem)" : "0");
-        token(css, "--quickstart-layout-brand-background",
-                split ? "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)" : "transparent");
         token(css, "--quickstart-layout-display", "grid");
+        token(css, "--quickstart-layout-brand-padding", split ? "clamp(1.5rem,4vw,3rem)" : "clamp(1.25rem,3vw,2.5rem)");
+        token(css, "--quickstart-layout-brand-text", split ? "#fff" : "var(--pf-t--global--text--color--regular)");
+        token(css, "--quickstart-layout-panel-spacing", "0");
+        token(css, "--quickstart-layout-panel-radius", "0");
+        token(css, "--quickstart-layout-panel-shadow", "none");
+        token(css, "--quickstart-layout-panel-border", "0");
+        token(css, "--quickstart-layout-surface-clip", "hidden");
+        token(css, "--quickstart-layout-surface-radius",
+                "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))");
+        token(css, "--quickstart-layout-surface-shadow",
+                "var(--quickstart-card-shadow,var(--kc-login-card-shadow))");
         if (split) {
-            token(css, "--quickstart-layout-brand-text", "#fff");
-            token(css, "--quickstart-layout-panel-spacing", "0");
-            token(css, "--quickstart-layout-panel-radius", "0");
-            token(css, "--quickstart-layout-panel-shadow", "none");
-            token(css, "--quickstart-layout-panel-border", "0");
-            token(css, "--quickstart-layout-surface-clip", "hidden");
-            token(css, "--quickstart-layout-surface-radius",
-                    "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))");
-            token(css, "--quickstart-layout-surface-shadow",
-                    "var(--quickstart-card-shadow,var(--kc-login-card-shadow))");
+            token(css, "--quickstart-layout-brand-background",
+                    "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)");
+        } else {
+            token(css, "--quickstart-layout-panel-background", "transparent");
+            token(css, "--quickstart-layout-surface-background",
+                    "var(--kc-login-card-background,var(--pf-t--global--background--color--primary--default))");
         }
     }
 

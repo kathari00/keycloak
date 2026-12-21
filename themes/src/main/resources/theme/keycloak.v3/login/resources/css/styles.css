@@ -44,6 +44,7 @@
         max-width: var(--quickstart-layout-width, 100%);
         column-gap: var(--quickstart-layout-gap, normal);
         align-items: var(--quickstart-layout-align, normal);
+        background: var(--quickstart-layout-surface-background, transparent);
         overflow: var(--quickstart-layout-surface-clip, visible);
         border-radius: var(--quickstart-layout-surface-radius, 0);
         box-shadow: var(--quickstart-layout-surface-shadow, none);
@@ -62,6 +63,7 @@
             align-self: var(--quickstart-layout-align, start);
             margin-block-end: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__main--MarginBlockEnd));
             border-radius: var(--quickstart-layout-panel-radius, var(--pf-v6-c-login__main--BorderRadius));
+            background-color: var(--quickstart-layout-panel-background, var(--pf-v6-c-login__main--BackgroundColor));
             box-shadow: var(--quickstart-layout-panel-shadow, var(--pf-v6-c-login__main--BoxShadow));
             border-top-width: var(--quickstart-layout-panel-border, 4px);
         }

@@ -101,14 +101,26 @@ const shadow: Record<string, string> = {
 
 const layouts: Record<string, Record<string, string>> = {
   horizontal: {
-    columns: "minmax(12rem,1fr) minmax(20rem,1.15fr)",
+    columns: "minmax(0,.82fr) minmax(0,1.18fr)",
     areas: '"header main"',
-    width: "min(65rem,100% - 3rem)",
-    gap: "clamp(1rem,4vw,4rem)",
+    width: "min(61rem,100% - 3rem)",
+    gap: "clamp(.75rem,2vw,2rem)",
     align: "center",
-    "brand-padding": "0",
-    "brand-background": "transparent",
     display: "grid",
+    "brand-padding": "clamp(1.25rem,3vw,2.5rem)",
+    "brand-text": "var(--pf-t--global--text--color--regular)",
+    "panel-spacing": "0",
+    "panel-radius": "0",
+    "panel-shadow": "none",
+    "panel-border": "0",
+    "panel-background": "transparent",
+    "surface-background":
+      "var(--kc-login-card-background,var(--pf-t--global--background--color--primary--default))",
+    "surface-clip": "hidden",
+    "surface-radius":
+      "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))",
+    "surface-shadow":
+      "var(--quickstart-card-shadow,var(--kc-login-card-shadow))",
   },
   split: {
     columns: "minmax(0,.88fr) minmax(0,1.12fr)",

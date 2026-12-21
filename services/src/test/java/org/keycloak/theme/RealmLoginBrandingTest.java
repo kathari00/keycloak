@@ -65,8 +65,11 @@ public class RealmLoginBrandingTest {
         assertTrue(css.contains("--quickstart-layout-surface-clip: hidden;"));
         assertTrue(css.contains("--quickstart-layout-panel-spacing: 0;"));
         assertTrue(css.contains("--quickstart-layout-panel-radius: 0;"));
-        assertFalse(RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get)
-                .contains("--quickstart-layout-surface-clip"));
+        assertFalse(css.contains("--quickstart-layout-surface-background"));
+        String horizontal = RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get);
+        assertTrue(horizontal.contains("--quickstart-layout-surface-background:"));
+        assertTrue(horizontal.contains("--quickstart-layout-panel-background: transparent;"));
+        assertFalse(horizontal.contains("--quickstart-layout-brand-background"));
         assertTrue(RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get)
                 .contains("--quickstart-layout-areas: \"header main\";"));
         assertNull(RealmLoginBranding.brandingStylesheet(Map.of("layout", "card")::get));
