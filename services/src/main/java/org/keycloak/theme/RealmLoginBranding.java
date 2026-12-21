@@ -19,6 +19,9 @@ package org.keycloak.theme;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.keycloak.common.Profile;
@@ -31,6 +34,15 @@ import org.keycloak.models.RealmModel;
 public final class RealmLoginBranding {
 
     public static final String PRIMARY_COLOR_ATTRIBUTE = "quickTheme.login.primaryColor";
+    private static final String ATTRIBUTE_PREFIX = "quickTheme.login.";
+    private static final Set<String> FONTS = Set.of("system-ui", "sans-serif", "serif", "monospace");
+    private static final Map<String, String> RADII = Map.of("sharp", "0", "rounded", "8px", "pill", "24px");
+    private static final Map<String, String> SHADOWS = Map.of(
+            "none", "none", "subtle", "0 2px 8px rgba(0,0,0,0.10)", "strong", "0 8px 32px rgba(0,0,0,0.25)");
+    private static final String[] FIELDS = {
+        "primaryColor", "secondaryColor", "backgroundColor", "cardRadius", "cardShadow",
+        "fontFamily", "headingFontFamily", "layout"
+    };
     private static final String RESOURCE_PREFIX = "css/quick-theme/realm-";
     private static final String RESOURCE_SUFFIX = ".css";
     private static final String PREVIEW_ATTRIBUTE = RealmLoginBranding.class.getName() + ".preview";
@@ -59,7 +71,7 @@ public final class RealmLoginBranding {
     public static String stylesheetPath(KeycloakSession session, RealmModel realm) {
         if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)
                 || session.getAttribute(PREVIEW_ATTRIBUTE) != null || realm == null
-                || !isPrimaryColor(realm.getAttribute(PRIMARY_COLOR_ATTRIBUTE))) {
+                || realmStylesheet(realm) == null) {
             return null;
         }
         String id = Base64.getUrlEncoder().withoutPadding().encodeToString(realm.getId().getBytes(StandardCharsets.UTF_8));
@@ -82,7 +94,7 @@ public final class RealmLoginBranding {
                 return null;
             }
             RealmModel realm = session.realms().getRealm(new String(id, StandardCharsets.UTF_8));
-            return realm == null || !realm.isEnabled() ? null : stylesheet(realm.getAttribute(PRIMARY_COLOR_ATTRIBUTE));
+            return realm == null || !realm.isEnabled() ? null : realmStylesheet(realm);
         } catch (IllegalArgumentException ignored) {
             return null;
         }
@@ -92,23 +104,83 @@ public final class RealmLoginBranding {
         return value != null && HEX_COLOR.matcher(value).matches();
     }
 
-    public static String stylesheet(String primaryColor) {
-        if (!isPrimaryColor(primaryColor)) {
-            return null;
+    private static String realmStylesheet(RealmModel realm) {
+        return brandingStylesheet(field -> realm.getAttribute(ATTRIBUTE_PREFIX + field));
+    }
+
+    /**
+     * Render only known, validated values; an unset or unrecognized value leaves theme CSS in control.
+     */
+    public static String brandingStylesheet(Function<String, String> settings) {
+        StringBuilder css = new StringBuilder();
+        for (String field : FIELDS) {
+            String value = settings.apply(field);
+            if (value == null) {
+                continue;
+            }
+            switch (field) {
+                case "primaryColor" -> {
+                    if (isPrimaryColor(value)) {
+                        color(css, "--quickstart-primary-color", value);
+                        token(css, "--quickstart-primary-invert-l", foregroundLightness(value));
+                    }
+                }
+                case "secondaryColor" -> color(css, "--quickstart-secondary-color", value);
+                case "backgroundColor" -> {
+                    if (isPrimaryColor(value)) {
+                        color(css, "--quickstart-bg-color", value);
+                        token(css, "--quickstart-bg-image", "none");
+                    }
+                }
+                case "cardRadius" -> token(css, "--quickstart-border-radius", RADII.get(value));
+                case "cardShadow" -> token(css, "--quickstart-card-shadow", SHADOWS.get(value));
+                case "fontFamily" -> token(css, "--quickstart-font-family", FONTS.contains(value) ? value : null);
+                case "headingFontFamily" -> token(css, "--quickstart-heading-font-family", FONTS.contains(value) ? value : null);
+                case "layout" -> layout(css, value);
+                default -> { }
+            }
         }
+        return css.isEmpty() ? null : ":root, :root.pf-v6-theme-dark {\n" + css + "}\n";
+    }
+
+    public static String stylesheet(String primaryColor) {
+        return brandingStylesheet(field -> "primaryColor".equals(field) ? primaryColor : null);
+    }
+
+    private static void color(StringBuilder css, String property, String color) {
+        if (isPrimaryColor(color)) {
+            token(css, property, color);
+            token(css, property + "-light", color);
+            token(css, property + "-dark", color);
+        }
+    }
+
+    private static void token(StringBuilder css, String property, String value) {
+        if (value != null) {
+            css.append("    ").append(property).append(": ").append(value).append(";\n");
+        }
+    }
+
+    private static void layout(StringBuilder css, String layout) {
+        boolean split = "split".equals(layout);
+        if (!split && !"horizontal".equals(layout)) {
+            return;
+        }
+        token(css, "--quickstart-layout-columns", split ? "minmax(20rem,1fr) minmax(20rem,1fr)" : "minmax(12rem,1fr) minmax(20rem,1.15fr)");
+        token(css, "--quickstart-layout-areas", split ? "\"main header\"" : "\"header main\"");
+        token(css, "--quickstart-layout-width", split ? "min(90rem,100% - 3rem)" : "min(65rem,100% - 3rem)");
+        token(css, "--quickstart-layout-gap", split ? "0" : "clamp(1rem,4vw,4rem)");
+        token(css, "--quickstart-layout-align", split ? "stretch" : "center");
+        token(css, "--quickstart-layout-brand-padding", split ? "clamp(1rem,5vw,5rem)" : "0");
+        token(css, "--quickstart-layout-brand-background",
+                split ? "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)" : "transparent");
+    }
+
+    private static String foregroundLightness(String primaryColor) {
         int rgb = Integer.parseInt(primaryColor.substring(1), 16);
         double luminance = 0.2126 * linearize((rgb >> 16) & 255) + 0.7152 * linearize((rgb >> 8) & 255)
                 + 0.0722 * linearize(rgb & 255);
-        // Select the better contrast against black and white for the primary button.
-        String foregroundLightness = luminance > Math.sqrt(0.0525) - 0.05 ? "0%" : "100%";
-        return """
-                :root, :root.pf-v6-theme-dark {
-                    --quickstart-primary-color: %1$s;
-                    --quickstart-primary-color-light: %1$s;
-                    --quickstart-primary-color-dark: %1$s;
-                    --quickstart-primary-invert-l: %2$s;
-                }
-                """.formatted(primaryColor, foregroundLightness);
+        return luminance > Math.sqrt(0.0525) - 0.05 ? "0%" : "100%";
     }
 
     private static double linearize(int channel) {

@@ -15,10 +15,9 @@ import {
   GridItem,
   PageSection,
   Spinner,
-  TextInput,
   Title,
 } from "@patternfly/react-core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminClient } from "../../admin-client";
 import { useAccess } from "../../context/access/Access";
@@ -28,8 +27,14 @@ import { getAuthorizationHeaders } from "../../utils/getAuthorizationHeaders";
 import { joinPath } from "../../utils/joinPath";
 import { SharedBrandingPanel } from "./shared-branding/SharedBrandingPanel";
 
-const primaryColorAttribute = "quickTheme.login.primaryColor";
-const hexColor = /^#[0-9a-f]{6}$/i;
+import {
+  applyBrandingTokens,
+  BRANDING_FIELDS,
+  type Branding,
+  readBranding,
+} from "./shared-branding/preset";
+
+const attributePrefix = "quickTheme.login.";
 
 const pages = [
   ["login", "quickThemePreviewSignIn"],
@@ -38,10 +43,10 @@ const pages = [
 ] as const;
 type Page = (typeof pages)[number][0];
 
-type Preview =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; html: string };
+type Preview = {
+  status: "loading" | "error" | "ready";
+  html?: string;
+};
 
 export function RealmBrandingEditor({ realm }: { realm: RealmRepresentation }) {
   const { hasAccess } = useAccess();
@@ -55,36 +60,56 @@ export function RealmBrandingEditor({ realm }: { realm: RealmRepresentation }) {
     <RealmBrandingForm
       key={realmName}
       realmName={realmName}
-      initialColor={realm.attributes?.[primaryColorAttribute] ?? ""}
+      theme={realm.loginTheme}
+      initialBranding={readBranding(
+        Object.fromEntries(
+          BRANDING_FIELDS.map((field) => [
+            field,
+            realm.attributes?.[attributePrefix + field],
+          ]).filter(([, value]) => value !== undefined),
+        ),
+      )}
     />
   );
 }
 
 function RealmBrandingForm({
   realmName,
-  initialColor,
+  initialBranding,
+  theme,
 }: {
   realmName: string;
-  initialColor: string;
+  initialBranding: Branding;
+  theme?: string;
 }) {
   const { t } = useTranslation();
   const { adminClient } = useAdminClient();
   const { addAlert, addError } = useAlerts();
   const { refresh } = useRealm();
-  const [savedColor, setSavedColor] = useState(initialColor);
-  const [color, setColor] = useState(initialColor);
+  const [savedBranding, setSavedBranding] = useState(initialBranding);
+  const [branding, setBranding] = useState(initialBranding);
   const [page, setPage] = useState<Page>("login");
-  const [clientId, setClientId] = useState("");
   const [preview, setPreview] = useState<Preview>({ status: "loading" });
   const [saving, setSaving] = useState(false);
-  const validColor = color === "" || hexColor.test(color);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const changed = BRANDING_FIELDS.some(
+    (field) => branding[field] !== savedBranding[field],
+  );
+
+  const projectBranding = () => {
+    const root = frame.current?.contentDocument?.documentElement;
+    if (root) applyBrandingTokens(root, branding);
+  };
 
   useEffect(() => {
-    if (!validColor) return;
+    const root = frame.current?.contentDocument?.documentElement;
+    if (root) applyBrandingTokens(root, branding);
+  }, [branding]);
 
+  useEffect(() => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(async () => {
-      setPreview({ status: "loading" });
+    const loadPreview = async () => {
+      setPreview((current) => ({ ...current, status: "loading" }));
       try {
         const response = await fetchWithError(
           joinPath(
@@ -98,42 +123,36 @@ function RealmBrandingForm({
               "Content-Type": "application/json",
               ...getAuthorizationHeaders(await adminClient.getAccessToken()),
             },
-            body: JSON.stringify({
-              page,
-              clientId: clientId.trim() || undefined,
-              primaryColor: color || null,
-            }),
+            body: JSON.stringify({ page, primaryColor: null }),
           },
           adminClient.getFetch(),
         );
         const html = await response.text();
         if (!controller.signal.aborted) setPreview({ status: "ready", html });
       } catch {
-        if (!controller.signal.aborted) setPreview({ status: "error" });
+        if (!controller.signal.aborted) {
+          setPreview((current) => ({ ...current, status: "error" }));
+        }
       }
-    }, 350);
-
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
     };
-  }, [adminClient, realmName, page, clientId, color, validColor]);
+    void loadPreview();
+    return () => controller.abort();
+  }, [adminClient, realmName, theme, page]);
 
-  const save = async (value: string) => {
+  const save = async () => {
     setSaving(true);
     try {
       // The realm API replaces the supplied attribute map; preserve other keys.
       const current = await adminClient.realms.findOne({ realm: realmName });
       if (!current) throw new Error(t("quickThemeRealmBrandingUnavailable"));
       const attributes = { ...current.attributes };
-      if (value) {
-        attributes[primaryColorAttribute] = value;
-      } else {
-        delete attributes[primaryColorAttribute];
+      for (const field of BRANDING_FIELDS) {
+        const value = branding[field];
+        if (value === undefined) delete attributes[attributePrefix + field];
+        else attributes[attributePrefix + field] = value;
       }
       await adminClient.realms.update({ realm: realmName }, { attributes });
-      setSavedColor(value);
-      setColor(value);
+      setSavedBranding(branding);
       refresh();
       addAlert(t("quickThemeRealmBrandingSaved"), AlertVariant.success);
     } catch (error) {
@@ -150,34 +169,23 @@ function RealmBrandingForm({
           <Title headingLevel="h2">{t("quickThemeRealmBranding")}</Title>
           <Content component="p">{t("quickThemeRealmBrandingHelp")}</Content>
           <Grid hasGutter>
-            <GridItem md={4}>
+            <GridItem span={12}>
               <Form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (validColor && color !== savedColor && !saving) {
-                    void save(color);
-                  }
+                  if (changed && !saving) void save();
                 }}
               >
                 <SharedBrandingPanel
-                  primaryColor={color || null}
+                  branding={branding}
+                  onBrandingChange={setBranding}
                   disabled={saving}
-                  onPrimaryColorChange={(value) => setColor(value ?? "")}
-                  labels={{
-                    primaryColor: t("quickThemePrimaryColor"),
-                    picker: t("quickThemePickPrimaryColor"),
-                    inherit: t("quickThemeResetBranding"),
-                    importPreset: t("quickThemeImportBranding"),
-                    exportPreset: t("quickThemeExportBranding"),
-                    invalidColor: t("quickThemePrimaryColorInvalid"),
-                    invalidPreset: t("quickThemeInvalidBranding"),
-                  }}
                 />
                 <div>
                   <Button
                     type="submit"
                     data-testid="quick-theme-save"
-                    isDisabled={!validColor || color === savedColor || saving}
+                    isDisabled={!changed || saving}
                     isLoading={saving}
                   >
                     {t("save")}
@@ -185,7 +193,7 @@ function RealmBrandingForm({
                 </div>
               </Form>
             </GridItem>
-            <GridItem md={8}>
+            <GridItem span={12}>
               <Form onSubmit={(event) => event.preventDefault()}>
                 <FormGroup
                   fieldId="quick-theme-page"
@@ -206,18 +214,6 @@ function RealmBrandingForm({
                     ))}
                   </FormSelect>
                 </FormGroup>
-                <FormGroup
-                  fieldId="quick-theme-client"
-                  label={t("quickThemePreviewClient")}
-                >
-                  <TextInput
-                    id="quick-theme-client"
-                    data-testid="quick-theme-client"
-                    placeholder={t("quickThemePreviewClientPlaceholder")}
-                    value={clientId}
-                    onChange={(_, value) => setClientId(value)}
-                  />
-                </FormGroup>
                 <div aria-live="polite">
                   {preview.status === "loading" && (
                     <Spinner aria-label={t("spinnerLoading")} />
@@ -229,11 +225,13 @@ function RealmBrandingForm({
                       title={t("quickThemePreviewError")}
                     />
                   )}
-                  {preview.status === "ready" && (
+                  {preview.html && (
                     <iframe
                       data-testid="quick-theme-preview"
                       title={t("quickThemePreviewTitle")}
-                      sandbox=""
+                      ref={frame}
+                      onLoad={projectBranding}
+                      sandbox="allow-same-origin"
                       tabIndex={-1}
                       referrerPolicy="no-referrer"
                       srcDoc={preview.html}

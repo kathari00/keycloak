@@ -17,6 +17,8 @@
 
 package org.keycloak.theme;
 
+import java.util.Map;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertNull;
@@ -42,5 +44,29 @@ public class RealmLoginBrandingTest {
         assertNull(RealmLoginBranding.stylesheet("#ac0"));
         assertNull(RealmLoginBranding.stylesheet("#11111111"));
         assertNull(RealmLoginBranding.stylesheet("#eg1111"));
+    }
+
+    @Test
+    public void emitsTypedPresentationValuesAndIndependentLayouts() {
+        Map<String, String> settings = Map.of("secondaryColor", "#345678", "backgroundColor", "#ededed",
+                "cardRadius", "rounded", "cardShadow", "strong", "fontFamily", "system-ui",
+                "headingFontFamily", "serif", "layout", "split");
+        String css = RealmLoginBranding.brandingStylesheet(settings::get);
+        assertTrue(css.contains("--quickstart-secondary-color-dark: #345678;"));
+        assertTrue(css.contains("--quickstart-bg-image: none;"));
+        assertTrue(css.contains("--quickstart-border-radius: 8px;"));
+        assertTrue(css.contains("--quickstart-card-shadow: 0 8px 32px"));
+        assertTrue(css.contains("--quickstart-font-family: system-ui;"));
+        assertTrue(css.contains("--quickstart-heading-font-family: serif;"));
+        assertTrue(css.contains("--quickstart-layout-areas: \"main header\";"));
+        assertTrue(RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get)
+                .contains("--quickstart-layout-areas: \"header main\";"));
+        assertNull(RealmLoginBranding.brandingStylesheet(Map.of("layout", "card")::get));
+    }
+
+    @Test
+    public void unsupportedValuesLeaveNativeStyling() {
+        assertNull(RealmLoginBranding.brandingStylesheet(Map.of("secondaryColor", "green", "cardRadius", "12px",
+                "cardShadow", "default", "fontFamily", "Open Sans", "layout", "vertical")::get));
     }
 }

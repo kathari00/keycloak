@@ -63,9 +63,35 @@ test.describe("Realm settings quick theme", () => {
     const scenario = page.getByTestId("quick-theme-page");
 
     await expect(iframe).toBeVisible();
-    await expect(iframe).toHaveAttribute("sandbox", "");
+    await expect(iframe).toHaveAttribute("sandbox", "allow-same-origin");
+    const documentRoot = page
+      .frameLocator('[data-testid="quick-theme-preview"]')
+      .locator("html");
+    await expect(documentRoot.locator("#kc-form-login")).toBeVisible();
+    await documentRoot.evaluate((root) =>
+      root.setAttribute("data-test-instance", "draft"),
+    );
+    const previewRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/quick-theme-preview")) {
+        previewRequests.push(request.url());
+      }
+    });
 
+    await page.getByTestId("quick-theme-layout").selectOption("card");
+    await page.getByTestId("quick-theme-layout").selectOption("split");
     await colorInput.fill("#406A4D");
+    await expect(documentRoot).toHaveAttribute("data-test-instance", "draft");
+    await expect(documentRoot).toHaveAttribute(
+      "style",
+      /--quickstart-primary-color:\s*#406a4d/i,
+    );
+    expect(
+      await documentRoot.evaluate((root) =>
+        root.style.getPropertyValue("--quickstart-layout-areas"),
+      ),
+    ).toBe('"main header"');
+    expect(previewRequests).toHaveLength(0);
     const downloadPromise = page.waitForEvent("download");
     await page.getByTestId("quick-theme-preset-export").click();
     const download = await downloadPromise;
@@ -73,9 +99,18 @@ test.describe("Realm settings quick theme", () => {
     const pieces: Buffer[] = [];
     for await (const piece of exported) pieces.push(Buffer.from(piece));
     expect(JSON.parse(Buffer.concat(pieces).toString())).toEqual({
-      version: 1,
-      primaryColor: "#406A4D",
+      version: 2,
+      branding: { primaryColor: "#406A4D", layout: "split" },
     });
+    await scenario.selectOption("login-error");
+    await expect(documentRoot.locator("#kc-form-login")).toBeVisible();
+    await expect(documentRoot).not.toHaveAttribute(
+      "data-test-instance",
+      "draft",
+    );
+    await expect(
+      documentRoot.getByText("Invalid username or password.", { exact: true }),
+    ).toBeVisible();
     await scenario.selectOption("reset-password");
     await expect(
       page
@@ -93,6 +128,11 @@ test.describe("Realm settings quick theme", () => {
           (await adminClient.getRealm(realmName))?.attributes?.[attribute],
       )
       .toBe("#406A4D");
+    expect(
+      (await adminClient.getRealm(realmName))?.attributes?.[
+        "quickTheme.login.layout"
+      ],
+    ).toBe("split");
 
     await page.getByTestId("quick-theme-preset-file").setInputFiles({
       name: "theme-default.json",
@@ -106,6 +146,11 @@ test.describe("Realm settings quick theme", () => {
           (await adminClient.getRealm(realmName))?.attributes?.[attribute],
       )
       .toBeUndefined();
+    expect(
+      (await adminClient.getRealm(realmName))?.attributes?.[
+        "quickTheme.login.layout"
+      ],
+    ).toBe("split");
     expect(
       (await adminClient.getRealm(realmName))?.attributes?.[
         "quick-theme-test.preserve"

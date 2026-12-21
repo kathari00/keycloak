@@ -34,6 +34,28 @@
                          "main"
 }
 
+/* Keep the mobile and native card flow. Desktop layouts only place the existing
+   main and brand regions; they never replace markup or change tab order. */
+@media (min-width: 56rem) {
+    .pf-v6-c-login__container[data-kc-part="container"]:has(> [data-kc-part="card"]):not(:has(> .kc-login-aside)) {
+        grid-template-columns: var(--quickstart-layout-columns, minmax(0, var(--keycloak-login-card-width, 34rem)));
+        grid-template-areas: var(--quickstart-layout-areas, "header" "main");
+        width: var(--quickstart-layout-width, auto);
+        max-width: var(--quickstart-layout-width, 100%);
+        column-gap: var(--quickstart-layout-gap, normal);
+        align-items: var(--quickstart-layout-align, normal);
+    }
+
+    .pf-v6-c-login__container[data-kc-part="container"]:has(> [data-kc-part="card"]):not(:has(> .kc-login-aside)) > #kc-header {
+        padding: var(--quickstart-layout-brand-padding, var(--pf-v6-c-login__header--Padding, 0));
+        background-color: var(--quickstart-layout-brand-background, transparent);
+        border-radius: var(--quickstart-border-radius, var(--pf-t--global--border--radius--large));
+        display: grid;
+        place-items: center;
+        min-width: 0;
+    }
+}
+
 /* Two-column layout when a custom aside.ftl provides side content */
 .kc-login-aside {
     align-self: center;
