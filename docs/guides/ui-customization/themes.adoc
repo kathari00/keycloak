@@ -124,6 +124,21 @@ If you want to manually delete the content of the themes cache, you can do so by
 It can be useful for instance if you redeployed custom providers or custom themes without disabling themes caching in the previous server executions.
 ====
 
+=== Previewing login templates during development
+
+When running `start-dev`, realm administrators can open *Realm settings*, choose
+*Themes*, and open the *Theme preview (dev)* tab. Select a login screen to preview
+it with the realm's installed login theme. Make changes to the theme files in
+your editor and select *Reload preview* to render the selected screen again.
+
+Only the selected screen is rendered. The preview uses synthetic page state;
+it does not authenticate a user, generate credentials, or write theme files.
+The development catalog covers built-in user-facing login screens with preview
+fixtures, not partial templates, custom flow pages, or protocol redirects.
+
+The development tab and its page catalog are unavailable in production mode.
+The Quick Theme editor, if enabled, still has its smaller preview.
+
 === Theme properties
 
 Theme properties are set in the file `<THEME TYPE>/theme.properties` in the theme directory.

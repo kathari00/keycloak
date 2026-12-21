@@ -17,7 +17,7 @@ import {
   ToolbarGroup,
   ToolbarItem,
 } from "@patternfly/react-core";
-import { RhUiSidebarIcon } from "@patternfly/react-icons";
+import { RedoIcon, RhUiSidebarIcon } from "@patternfly/react-icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminClient } from "../../admin-client";
@@ -48,7 +48,7 @@ const pages = [
   ["login-error", "quickThemePreviewInvalidCredentials"],
   ["reset-password", "quickThemePreviewResetPassword"],
 ] as const;
-type Page = (typeof pages)[number][0];
+type PreviewPage = { id: string; label: string };
 
 type Preview = {
   status: "loading" | "error" | "ready";
@@ -100,16 +100,32 @@ export function ClientLoginThemePreview({
   );
 }
 
+export function DevelopmentThemePreview({ theme }: { theme?: string }) {
+  const { realm: realmName } = useRealm();
+
+  return (
+    <RealmBrandingForm
+      key={realmName}
+      realmName={realmName}
+      theme={theme}
+      initialBranding={{}}
+      development
+    />
+  );
+}
+
 function RealmBrandingForm({
   realmName,
   initialBranding,
   theme,
   clientId,
+  development = false,
 }: {
   realmName: string;
   initialBranding: Branding;
   theme?: string;
   clientId?: string;
+  development?: boolean;
 }) {
   const { t } = useTranslation();
   const { adminClient } = useAdminClient();
@@ -117,7 +133,10 @@ function RealmBrandingForm({
   const { refresh } = useRealm();
   const [savedBranding, setSavedBranding] = useState(initialBranding);
   const [branding, setBranding] = useState(initialBranding);
-  const [page, setPage] = useState<Page>("login");
+  const [page, setPage] = useState(development ? "dev:login" : "login");
+  const [developmentPages, setDevelopmentPages] = useState<PreviewPage[]>([]);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [preview, setPreview] = useState<Preview>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -141,7 +160,7 @@ function RealmBrandingForm({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const readOnly = clientId !== undefined;
+  const readOnly = development || clientId !== undefined;
   const changed =
     !readOnly &&
     BRANDING_FIELDS.some((field) => branding[field] !== savedBranding[field]);
@@ -155,6 +174,35 @@ function RealmBrandingForm({
     const root = frame.current?.contentDocument?.documentElement;
     if (!readOnly && root) applyBrandingTokens(root, branding);
   }, [branding, readOnly]);
+
+  useEffect(() => {
+    if (!development) return;
+
+    const controller = new AbortController();
+    const discover = async () => {
+      try {
+        const response = await fetchWithError(
+          joinPath(
+            adminClient.baseUrl,
+            `admin/realms/${encodeURIComponent(realmName)}/quick-theme-preview/dev-pages`,
+          ),
+          {
+            signal: controller.signal,
+            headers: getAuthorizationHeaders(
+              await adminClient.getAccessToken(),
+            ),
+          },
+          adminClient.getFetch(),
+        );
+        const entries: PreviewPage[] = await response.json();
+        if (!controller.signal.aborted) setDevelopmentPages(entries);
+      } catch {
+        if (!controller.signal.aborted) setCatalogFailed(true);
+      }
+    };
+    void discover();
+    return () => controller.abort();
+  }, [adminClient, development, realmName]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -189,7 +237,15 @@ function RealmBrandingForm({
     };
     void loadPreview();
     return () => controller.abort();
-  }, [adminClient, realmName, theme, page, clientId, readOnly]);
+  }, [
+    adminClient,
+    realmName,
+    theme,
+    page,
+    clientId,
+    readOnly,
+    previewRevision,
+  ]);
 
   const save = async () => {
     if (readOnly || !changed || saving) return;
@@ -220,7 +276,11 @@ function RealmBrandingForm({
       <div className="kc-realm-branding">
         <Toolbar
           aria-label={t(
-            readOnly ? "quickThemeClientPreview" : "quickThemeRealmBranding",
+            development
+              ? "themeDevelopmentPreview"
+              : readOnly
+                ? "quickThemeClientPreview"
+                : "quickThemeRealmBranding",
           )}
           role="group"
           className="kc-realm-branding__toolbar"
@@ -276,17 +336,29 @@ function RealmBrandingForm({
                 aria-label={t("quickThemePreviewPage")}
                 data-testid="quick-theme-page"
                 value={page}
-                onChange={(_, value) => setPage(value as Page)}
+                isDisabled={development && !developmentPages.length}
+                onChange={(_, value) => setPage(value)}
               >
-                {pages.map(([value, label]) => (
-                  <FormSelectOption
-                    key={value}
-                    value={value}
-                    label={t(label)}
-                  />
+                {(development
+                  ? developmentPages
+                  : pages.map(([id, label]) => ({ id, label: t(label) }))
+                ).map(({ id, label }) => (
+                  <FormSelectOption key={id} value={id} label={label} />
                 ))}
               </FormSelect>
             </ToolbarItem>
+            {development && (
+              <ToolbarItem>
+                <Button
+                  variant="secondary"
+                  icon={<RedoIcon />}
+                  data-testid="theme-development-reload"
+                  onClick={() => setPreviewRevision((revision) => revision + 1)}
+                >
+                  {t("themeDevelopmentReload")}
+                </Button>
+              </ToolbarItem>
+            )}
           </ToolbarContent>
         </Toolbar>
         <div className="kc-realm-branding__workspace">
@@ -315,7 +387,7 @@ function RealmBrandingForm({
               {preview.status === "loading" && (
                 <Spinner aria-label={t("spinnerLoading")} />
               )}
-              {preview.status === "error" && (
+              {(catalogFailed || preview.status === "error") && (
                 <Alert
                   isInline
                   variant="danger"
@@ -338,6 +410,7 @@ function RealmBrandingForm({
                   tabIndex={-1}
                   referrerPolicy="no-referrer"
                   srcDoc={preview.html}
+                  key={previewRevision}
                   style={
                     fitDesktop
                       ? {

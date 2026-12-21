@@ -3,7 +3,11 @@ import type { Path } from "react-router-dom";
 import { generateEncodedPath } from "../../utils/generateEncodedPath";
 import type { AppRouteObject } from "../../routes";
 
-export type ThemesTabType = "settings" | "quickTheme" | "themeJar";
+export type ThemesTabType =
+  | "settings"
+  | "quickTheme"
+  | "themeJar"
+  | "themePreview";
 
 export type ThemesParams = {
   realm: string;

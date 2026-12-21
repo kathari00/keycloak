@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Produces;
@@ -30,6 +32,8 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.keycloak.common.Profile;
+import org.keycloak.common.util.Environment;
 import org.keycloak.forms.login.LoginFormsPages;
 import org.keycloak.forms.login.freemarker.FreeMarkerLoginFormsProvider;
 import org.keycloak.models.ClientModel;
@@ -51,6 +55,23 @@ public final class QuickThemePreviewResource {
         this.auth = auth;
     }
 
+    @GET
+    @Path("dev-pages")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response devPages() {
+        requireDevelopmentPreview();
+        return Response.ok(ThemeDevPreview.entries())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
+    }
+
+    private void requireDevelopmentPreview() {
+        if (!Environment.isDevMode()) {
+            throw new NotFoundException();
+        }
+        auth.realm().requireManageRealm();
+    }
+
     /**
      * Render one known screen using the installed theme and a synthetic UI state.
      * There is no authentication session, form submission, or change to the realm.
@@ -59,21 +80,35 @@ public final class QuickThemePreviewResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.TEXT_HTML)
     public Response render(Map<String, String> request) {
-        auth.realm().requireViewRealm();
         if (request == null || request.get("page") == null) {
             throw new BadRequestException("Select a login preview state");
         }
-        LoginFormsPages page = switch (request.get("page")) {
-            case "login", "login-error" -> LoginFormsPages.LOGIN;
-            case "reset-password" -> LoginFormsPages.LOGIN_RESET_PASSWORD;
-            default -> throw new BadRequestException("Unknown login preview state");
-        };
+        String requested = request.get("page");
+        ThemeDevPreview.Entry developmentPage = null;
+        LoginFormsPages page = null;
+        if (requested.startsWith(ThemeDevPreview.PREFIX)) {
+            requireDevelopmentPreview();
+            developmentPage = ThemeDevPreview.find(requested);
+            if (developmentPage == null) {
+                throw new NotFoundException("Unknown development preview page");
+            }
+        } else {
+            if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)) {
+                throw new NotFoundException();
+            }
+            auth.realm().requireViewRealm();
+            page = switch (requested) {
+                case "login", "login-error" -> LoginFormsPages.LOGIN;
+                case "reset-password" -> LoginFormsPages.LOGIN_RESET_PASSWORD;
+                default -> throw new BadRequestException("Unknown login preview state");
+            };
+        }
 
         // The realm editor explicitly passes null for an unbranded base document.
         // A read-only preview omits the key and keeps the normal runtime stylesheet.
-        boolean useDraft = request.containsKey("primaryColor");
+        boolean useDraft = developmentPage == null && request.containsKey("primaryColor");
         String color = request.get("primaryColor");
-        String css = RealmLoginBranding.stylesheet(color);
+        String css = useDraft ? RealmLoginBranding.stylesheet(color) : null;
         if (useDraft && color != null && !color.isEmpty() && css == null) {
             throw new BadRequestException("Enter a hexadecimal color");
         }
@@ -98,7 +133,7 @@ public final class QuickThemePreviewResource {
             if ("login-error".equals(request.get("page"))) {
                 forms.setError(Messages.INVALID_USER);
             }
-            try (Response rendered = forms.render(page)) {
+            try (Response rendered = developmentPage == null ? forms.render(page) : ThemeDevPreview.render(forms, developmentPage)) {
                 if (rendered.getStatus() != 200 || !(rendered.getEntity() instanceof String html)) {
                     return Response.status(422)
                             .entity("This installed theme could not render the selected preview without a login session.").type(MediaType.TEXT_PLAIN).build();

@@ -160,7 +160,8 @@
         "darkMode": ${darkMode?c},
         "consoleBaseUrl": "${consoleBaseUrl}",
         "masterRealm": "${masterRealm}",
-        "resourceVersion": "${resourceVersion}"
+        "resourceVersion": "${resourceVersion}",
+        "themePreviewDevMode": ${(themePreviewDevMode!false)?c}
       }
     </script>
   </body>

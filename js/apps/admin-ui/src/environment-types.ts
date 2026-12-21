@@ -16,4 +16,6 @@ export type Environment = BaseEnvironment & {
   masterRealm: string;
   /** The version hash of the auth server. */
   resourceVersion: string;
+  /** Whether the server enabled the development-only theme preview. */
+  themePreviewDevMode?: boolean;
 };

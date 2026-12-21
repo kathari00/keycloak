@@ -53,6 +53,7 @@ import org.keycloak.authentication.RequiredActionProvider;
 import org.keycloak.client.clienttype.ClientTypeManager;
 import org.keycloak.common.ClientConnection;
 import org.keycloak.common.Profile;
+import org.keycloak.common.util.Environment;
 import org.keycloak.common.VerificationException;
 import org.keycloak.common.util.PemUtils;
 import org.keycloak.email.EmailAuthenticator;
@@ -163,7 +164,7 @@ public class RealmAdminResource {
 
     @Path("quick-theme-preview")
     public QuickThemePreviewResource quickThemePreview() {
-        if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)) {
+        if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME) && !Environment.isDevMode()) {
             throw new NotFoundException();
         }
         return new QuickThemePreviewResource(session, auth);
