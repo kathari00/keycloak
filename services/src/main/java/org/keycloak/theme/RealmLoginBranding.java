@@ -166,14 +166,26 @@ public final class RealmLoginBranding {
         if (!split && !"horizontal".equals(layout)) {
             return;
         }
-        token(css, "--quickstart-layout-columns", split ? "minmax(20rem,1fr) minmax(20rem,1fr)" : "minmax(12rem,1fr) minmax(20rem,1.15fr)");
+        token(css, "--quickstart-layout-columns", split ? "minmax(0,1.15fr) minmax(0,1fr)" : "minmax(12rem,1fr) minmax(20rem,1.15fr)");
         token(css, "--quickstart-layout-areas", split ? "\"main header\"" : "\"header main\"");
-        token(css, "--quickstart-layout-width", split ? "min(90rem,100% - 3rem)" : "min(65rem,100% - 3rem)");
+        token(css, "--quickstart-layout-width", split ? "min(70rem,100% - 3rem)" : "min(65rem,100% - 3rem)");
         token(css, "--quickstart-layout-gap", split ? "0" : "clamp(1rem,4vw,4rem)");
         token(css, "--quickstart-layout-align", split ? "stretch" : "center");
-        token(css, "--quickstart-layout-brand-padding", split ? "clamp(1rem,5vw,5rem)" : "0");
+        token(css, "--quickstart-layout-brand-padding", split ? "clamp(1.5rem,4vw,3rem)" : "0");
         token(css, "--quickstart-layout-brand-background",
                 split ? "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)" : "transparent");
+        token(css, "--quickstart-layout-display", "grid");
+        if (split) {
+            token(css, "--quickstart-layout-panel-spacing", "0");
+            token(css, "--quickstart-layout-panel-radius", "0");
+            token(css, "--quickstart-layout-panel-shadow", "none");
+            token(css, "--quickstart-layout-panel-border", "0");
+            token(css, "--quickstart-layout-surface-clip", "hidden");
+            token(css, "--quickstart-layout-surface-radius",
+                    "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))");
+            token(css, "--quickstart-layout-surface-shadow",
+                    "var(--quickstart-card-shadow,var(--kc-login-card-shadow))");
+        }
     }
 
     private static String foregroundLightness(String primaryColor) {

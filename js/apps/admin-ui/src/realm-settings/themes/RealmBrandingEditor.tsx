@@ -227,7 +227,11 @@ function RealmBrandingForm({
           inset={{ default: "insetNone" }}
         >
           <ToolbarContent>
-            <ToolbarGroup gap={{ default: "gapSm" }}>
+            <ToolbarGroup
+              flexGrow={{ default: "flexGrow" }}
+              gap={{ default: "gapSm" }}
+              className="kc-realm-branding__toolbar-fields"
+            >
               {!readOnly && (
                 <ToolbarItem>
                   <Button
@@ -243,7 +247,7 @@ function RealmBrandingForm({
                   </Button>
                 </ToolbarItem>
               )}
-              <ToolbarItem>
+              <ToolbarItem flexGrow={{ default: "flexGrow" }}>
                 <FormSelect
                   aria-label={t("quickThemePreviewPage")}
                   data-testid="quick-theme-page"

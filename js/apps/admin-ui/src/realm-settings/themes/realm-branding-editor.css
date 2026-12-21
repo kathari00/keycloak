@@ -7,6 +7,11 @@
   margin-block-end: var(--pf-t--global--spacer--md);
 }
 
+.kc-realm-branding__toolbar-fields {
+  flex-basis: min(100%, 22rem);
+  min-inline-size: 0;
+}
+
 .kc-realm-branding__workspace {
   display: flex;
   flex-direction: column;

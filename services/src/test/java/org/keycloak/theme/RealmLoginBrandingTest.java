@@ -21,6 +21,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -59,6 +60,11 @@ public class RealmLoginBrandingTest {
         assertTrue(css.contains("--quickstart-font-family: system-ui;"));
         assertTrue(css.contains("--quickstart-heading-font-family: serif;"));
         assertTrue(css.contains("--quickstart-layout-areas: \"main header\";"));
+        assertTrue(css.contains("--quickstart-layout-surface-clip: hidden;"));
+        assertTrue(css.contains("--quickstart-layout-panel-spacing: 0;"));
+        assertTrue(css.contains("--quickstart-layout-panel-radius: 0;"));
+        assertFalse(RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get)
+                .contains("--quickstart-layout-surface-clip"));
         assertTrue(RealmLoginBranding.brandingStylesheet(Map.of("layout", "horizontal")::get)
                 .contains("--quickstart-layout-areas: \"header main\";"));
         assertNull(RealmLoginBranding.brandingStylesheet(Map.of("layout", "card")::get));

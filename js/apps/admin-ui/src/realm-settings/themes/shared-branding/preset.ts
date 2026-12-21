@@ -108,14 +108,25 @@ const layouts: Record<string, Record<string, string>> = {
     align: "center",
     "brand-padding": "0",
     "brand-background": "transparent",
+    display: "grid",
   },
   split: {
-    columns: "minmax(20rem,1fr) minmax(20rem,1fr)",
+    columns: "minmax(0,1.15fr) minmax(0,1fr)",
     areas: '"main header"',
-    width: "min(90rem,100% - 3rem)",
+    width: "min(70rem,100% - 3rem)",
     gap: "0",
     align: "stretch",
-    "brand-padding": "clamp(1rem,5vw,5rem)",
+    display: "grid",
+    "brand-padding": "clamp(1.5rem,4vw,3rem)",
+    "panel-spacing": "0",
+    "panel-radius": "0",
+    "panel-shadow": "none",
+    "panel-border": "0",
+    "surface-clip": "hidden",
+    "surface-radius":
+      "var(--quickstart-border-radius,var(--pf-t--global--border--radius--large))",
+    "surface-shadow":
+      "var(--quickstart-card-shadow,var(--kc-login-card-shadow))",
     "brand-background":
       "color-mix(in srgb,var(--quickstart-primary-color,#0f62fe) 40%,#161616)",
   },

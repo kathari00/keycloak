@@ -44,15 +44,39 @@
         max-width: var(--quickstart-layout-width, 100%);
         column-gap: var(--quickstart-layout-gap, normal);
         align-items: var(--quickstart-layout-align, normal);
-    }
+        overflow: var(--quickstart-layout-surface-clip, visible);
+        border-radius: var(--quickstart-layout-surface-radius, 0);
+        box-shadow: var(--quickstart-layout-surface-shadow, none);
 
-    .pf-v6-c-login__container[data-kc-part="container"]:has(> [data-kc-part="card"]):not(:has(> .kc-login-aside)) > #kc-header {
-        padding: var(--quickstart-layout-brand-padding, var(--pf-v6-c-login__header--Padding, 0));
-        background-color: var(--quickstart-layout-brand-background, transparent);
-        border-radius: var(--quickstart-border-radius, var(--pf-t--global--border--radius--large));
-        display: grid;
-        place-items: center;
-        min-width: 0;
+        > #kc-header {
+            padding: var(--quickstart-layout-brand-padding, var(--pf-v6-c-login__header--Padding, 0));
+            background-color: var(--quickstart-layout-brand-background, transparent);
+            border-radius: var(--quickstart-layout-panel-radius, var(--quickstart-border-radius, var(--pf-t--global--border--radius--large)));
+            display: grid;
+            place-items: center;
+            min-width: 0;
+        }
+
+        > [data-kc-part="card"] {
+            align-self: var(--quickstart-layout-align, start);
+            margin-block-end: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__main--MarginBlockEnd));
+            border-radius: var(--quickstart-layout-panel-radius, var(--pf-v6-c-login__main--BorderRadius));
+            box-shadow: var(--quickstart-layout-panel-shadow, var(--pf-v6-c-login__main--BoxShadow));
+            border-top-width: var(--quickstart-layout-panel-border, 4px);
+        }
+
+        @media (width < 75rem) {
+            display: var(--quickstart-layout-display, block);
+        }
+
+        @media (min-width: 75rem) {
+            padding-inline-start: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__container--PaddingInlineStart));
+            padding-inline-end: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__container--PaddingInlineEnd));
+
+            > #kc-header {
+                margin-block-start: var(--quickstart-layout-panel-spacing, var(--pf-v6-c-login__header--xl--MarginBlockStart));
+            }
+        }
     }
 }
 
