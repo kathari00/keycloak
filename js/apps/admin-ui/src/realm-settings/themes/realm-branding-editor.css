@@ -1,0 +1,71 @@
+.kc-realm-branding {
+  container: kc-realm-branding / inline-size;
+}
+
+.kc-realm-branding__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--pf-t--global--spacer--md);
+  margin-block-end: var(--pf-t--global--spacer--lg);
+}
+
+.kc-realm-branding__heading > div {
+  flex: 1 1 32rem;
+}
+
+.kc-realm-branding__workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pf-t--global--spacer--md);
+}
+
+.kc-realm-branding__sidebar {
+  padding: var(--pf-t--global--spacer--md);
+  border: 1px solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--medium);
+}
+
+.kc-realm-branding__sidebar[hidden] {
+  display: none;
+}
+
+.kc-realm-branding__preview {
+  display: grid;
+  align-content: start;
+  gap: var(--pf-t--global--spacer--sm);
+  min-inline-size: 0;
+}
+
+.kc-realm-branding__stage {
+  block-size: clamp(24rem, 62vh, 37rem);
+  overflow: hidden;
+}
+
+.kc-realm-branding__stage iframe {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  transform-origin: top left;
+}
+
+@container kc-realm-branding (min-width: 62rem) {
+  .kc-realm-branding__workspace {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .kc-realm-branding__sidebar {
+    flex: 0 0 17rem;
+    min-inline-size: 0;
+  }
+
+  .kc-realm-branding__preview {
+    flex: 1 1 0;
+  }
+}

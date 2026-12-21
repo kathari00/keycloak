@@ -4,20 +4,16 @@ import {
   Alert,
   AlertVariant,
   Button,
-  Card,
-  CardBody,
   Content,
   Form,
   FormGroup,
   FormSelect,
   FormSelectOption,
-  Grid,
-  GridItem,
   PageSection,
   Spinner,
   Title,
 } from "@patternfly/react-core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminClient } from "../../admin-client";
 import { useAccess } from "../../context/access/Access";
@@ -25,6 +21,7 @@ import { useRealm } from "../../context/realm-context/RealmContext";
 import { fetchWithError } from "../../utils/fetchWithError";
 import { getAuthorizationHeaders } from "../../utils/getAuthorizationHeaders";
 import { joinPath } from "../../utils/joinPath";
+import "./realm-branding-editor.css";
 import { SharedBrandingPanel } from "./shared-branding/SharedBrandingPanel";
 
 import {
@@ -33,6 +30,11 @@ import {
   type Branding,
   readBranding,
 } from "./shared-branding/preset";
+
+// Fit a consistent desktop preview beside the controls without limiting it to
+// the sidebar's available width. On narrow screens show the responsive login.
+const DESKTOP_PREVIEW_WIDTH = 1280;
+const MIN_SCALED_PREVIEW_WIDTH = 720;
 
 const attributePrefix = "quickTheme.login.";
 
@@ -92,6 +94,26 @@ function RealmBrandingForm({
   const [preview, setPreview] = useState<Preview>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => window.matchMedia("(min-width: 62rem)").matches,
+  );
+  const sidebarId = useId();
+  const [stageWidth, setStageWidth] = useState(0);
+  const fitDesktop =
+    stageWidth >= MIN_SCALED_PREVIEW_WIDTH &&
+    stageWidth < DESKTOP_PREVIEW_WIDTH;
+  const scale = fitDesktop ? stageWidth / DESKTOP_PREVIEW_WIDTH : 1;
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setStageWidth(Math.floor(entry.contentRect.width));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const changed = BRANDING_FIELDS.some(
     (field) => branding[field] !== savedBranding[field],
   );
@@ -164,91 +186,118 @@ function RealmBrandingForm({
 
   return (
     <PageSection data-testid="quick-theme-branding">
-      <Card>
-        <CardBody>
-          <Title headingLevel="h2">{t("quickThemeRealmBranding")}</Title>
-          <Content component="p">{t("quickThemeRealmBrandingHelp")}</Content>
-          <Grid hasGutter>
-            <GridItem span={12}>
-              <Form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (changed && !saving) void save();
-                }}
-              >
-                <SharedBrandingPanel
-                  branding={branding}
-                  onBrandingChange={setBranding}
-                  disabled={saving}
-                />
-                <div>
-                  <Button
-                    type="submit"
-                    data-testid="quick-theme-save"
-                    isDisabled={!changed || saving}
-                    isLoading={saving}
-                  >
-                    {t("save")}
-                  </Button>
-                </div>
-              </Form>
-            </GridItem>
-            <GridItem span={12}>
-              <Form onSubmit={(event) => event.preventDefault()}>
-                <FormGroup
-                  fieldId="quick-theme-page"
-                  label={t("quickThemePreviewPage")}
+      <div className="kc-realm-branding">
+        <div className="kc-realm-branding__heading">
+          <div>
+            <Title headingLevel="h2">{t("quickThemeRealmBranding")}</Title>
+            <Content component="p">{t("quickThemeRealmBrandingHelp")}</Content>
+          </div>
+          <Button
+            variant="secondary"
+            aria-expanded={sidebarOpen}
+            aria-controls={sidebarId}
+            onClick={() => setSidebarOpen((open) => !open)}
+            data-testid="quick-theme-toggle-settings"
+          >
+            {t(
+              sidebarOpen ? "quickThemeHideSettings" : "quickThemeShowSettings",
+            )}
+          </Button>
+        </div>
+        <div className="kc-realm-branding__workspace">
+          <aside
+            id={sidebarId}
+            hidden={!sidebarOpen}
+            aria-label={t("quickThemeSettings")}
+            className="kc-realm-branding__sidebar"
+          >
+            <Form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (changed && !saving) void save();
+              }}
+            >
+              <SharedBrandingPanel
+                branding={branding}
+                onBrandingChange={setBranding}
+                disabled={saving}
+              />
+              <div>
+                <Button
+                  type="submit"
+                  data-testid="quick-theme-save"
+                  isDisabled={!changed || saving}
+                  isLoading={saving}
                 >
-                  <FormSelect
-                    id="quick-theme-page"
-                    data-testid="quick-theme-page"
-                    value={page}
-                    onChange={(_, value) => setPage(value as Page)}
-                  >
-                    {pages.map(([value, label]) => (
-                      <FormSelectOption
-                        key={value}
-                        value={value}
-                        label={t(label)}
-                      />
-                    ))}
-                  </FormSelect>
-                </FormGroup>
-                <div aria-live="polite">
-                  {preview.status === "loading" && (
-                    <Spinner aria-label={t("spinnerLoading")} />
-                  )}
-                  {preview.status === "error" && (
-                    <Alert
-                      isInline
-                      variant="danger"
-                      title={t("quickThemePreviewError")}
+                  {t("save")}
+                </Button>
+              </div>
+            </Form>
+          </aside>
+          <div className="kc-realm-branding__preview">
+            <Form onSubmit={(event) => event.preventDefault()}>
+              <FormGroup
+                fieldId="quick-theme-page"
+                label={t("quickThemePreviewPage")}
+              >
+                <FormSelect
+                  id="quick-theme-page"
+                  data-testid="quick-theme-page"
+                  value={page}
+                  onChange={(_, value) => setPage(value as Page)}
+                >
+                  {pages.map(([value, label]) => (
+                    <FormSelectOption
+                      key={value}
+                      value={value}
+                      label={t(label)}
                     />
-                  )}
-                  {preview.html && (
-                    <iframe
-                      data-testid="quick-theme-preview"
-                      title={t("quickThemePreviewTitle")}
-                      ref={frame}
-                      onLoad={projectBranding}
-                      sandbox="allow-same-origin"
-                      tabIndex={-1}
-                      referrerPolicy="no-referrer"
-                      srcDoc={preview.html}
-                      style={{
-                        width: "100%",
-                        height: "clamp(340px, 60vh, 560px)",
-                        border: 0,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  )}
-                </div>
-              </Form>
-            </GridItem>
-          </Grid>
-        </CardBody>
-      </Card>
+                  ))}
+                </FormSelect>
+              </FormGroup>
+            </Form>
+            <div aria-live="polite">
+              {preview.status === "loading" && (
+                <Spinner aria-label={t("spinnerLoading")} />
+              )}
+              {preview.status === "error" && (
+                <Alert
+                  isInline
+                  variant="danger"
+                  title={t("quickThemePreviewError")}
+                />
+              )}
+            </div>
+            <div
+              ref={stage}
+              className="kc-realm-branding__stage"
+              hidden={!preview.html}
+            >
+              {preview.html && (
+                <iframe
+                  data-testid="quick-theme-preview"
+                  title={t("quickThemePreviewTitle")}
+                  ref={frame}
+                  onLoad={projectBranding}
+                  sandbox="allow-same-origin"
+                  tabIndex={-1}
+                  referrerPolicy="no-referrer"
+                  srcDoc={preview.html}
+                  style={
+                    fitDesktop
+                      ? {
+                          width: DESKTOP_PREVIEW_WIDTH,
+                          height: `${100 / scale}%`,
+                          transform: `scale(${scale})`,
+                        }
+                      : undefined
+                  }
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </PageSection>
   );
 }
