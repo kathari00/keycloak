@@ -29,6 +29,7 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
 
   const settingsTab = useRoutableTab(toThemesTab(param("settings")));
   const quickThemeTab = useRoutableTab(toThemesTab(param("quickTheme")));
+  const themeJarTab = useRoutableTab(toThemesTab(param("themeJar")));
 
   if (!isFeatureEnabled(Feature.QuickTheme)) {
     return <ThemeSettingsTab realm={realm} save={save} />;
@@ -58,6 +59,13 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
         {...quickThemeTab}
       >
         <RealmBrandingEditor realm={realm} />
+      </Tab>
+      <Tab
+        id="themeJar"
+        title={<TabTitleText>{t("quickThemeJarTab")}</TabTitleText>}
+        data-testid="themeJar-tab"
+        {...themeJarTab}
+      >
         <QuickTheme realm={realm} />
       </Tab>
     </RoutableTabs>

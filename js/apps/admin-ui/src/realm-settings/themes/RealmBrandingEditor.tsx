@@ -4,15 +4,20 @@ import {
   Alert,
   AlertVariant,
   Button,
-  Content,
-  Form,
-  FormGroup,
   FormSelect,
   FormSelectOption,
+  Label,
   PageSection,
+  Panel,
+  PanelMain,
+  PanelMainBody,
   Spinner,
-  Title,
+  Toolbar,
+  ToolbarContent,
+  ToolbarGroup,
+  ToolbarItem,
 } from "@patternfly/react-core";
+import { RhUiSidebarIcon } from "@patternfly/react-icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdminClient } from "../../admin-client";
@@ -187,61 +192,30 @@ function RealmBrandingForm({
   return (
     <PageSection data-testid="quick-theme-branding">
       <div className="kc-realm-branding">
-        <div className="kc-realm-branding__heading">
-          <div>
-            <Title headingLevel="h2">{t("quickThemeRealmBranding")}</Title>
-            <Content component="p">{t("quickThemeRealmBrandingHelp")}</Content>
-          </div>
-          <Button
-            variant="secondary"
-            aria-expanded={sidebarOpen}
-            aria-controls={sidebarId}
-            onClick={() => setSidebarOpen((open) => !open)}
-            data-testid="quick-theme-toggle-settings"
-          >
-            {t(
-              sidebarOpen ? "quickThemeHideSettings" : "quickThemeShowSettings",
-            )}
-          </Button>
-        </div>
-        <div className="kc-realm-branding__workspace">
-          <aside
-            id={sidebarId}
-            hidden={!sidebarOpen}
-            aria-label={t("quickThemeSettings")}
-            className="kc-realm-branding__sidebar"
-          >
-            <Form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (changed && !saving) void save();
-              }}
-            >
-              <SharedBrandingPanel
-                branding={branding}
-                onBrandingChange={setBranding}
-                disabled={saving}
-              />
-              <div>
+        <Toolbar
+          aria-label={t("quickThemeRealmBranding")}
+          role="group"
+          className="kc-realm-branding__toolbar"
+          inset={{ default: "insetNone" }}
+        >
+          <ToolbarContent>
+            <ToolbarGroup gap={{ default: "gapSm" }}>
+              <ToolbarItem>
                 <Button
-                  type="submit"
-                  data-testid="quick-theme-save"
-                  isDisabled={!changed || saving}
-                  isLoading={saving}
+                  variant="secondary"
+                  icon={<RhUiSidebarIcon />}
+                  isClicked={sidebarOpen}
+                  aria-expanded={sidebarOpen}
+                  aria-controls={sidebarId}
+                  onClick={() => setSidebarOpen((open) => !open)}
+                  data-testid="quick-theme-toggle-settings"
                 >
-                  {t("save")}
+                  {t("quickThemeSettings")}
                 </Button>
-              </div>
-            </Form>
-          </aside>
-          <div className="kc-realm-branding__preview">
-            <Form onSubmit={(event) => event.preventDefault()}>
-              <FormGroup
-                fieldId="quick-theme-page"
-                label={t("quickThemePreviewPage")}
-              >
+              </ToolbarItem>
+              <ToolbarItem>
                 <FormSelect
-                  id="quick-theme-page"
+                  aria-label={t("quickThemePreviewPage")}
                   data-testid="quick-theme-page"
                   value={page}
                   onChange={(_, value) => setPage(value as Page)}
@@ -254,8 +228,52 @@ function RealmBrandingForm({
                     />
                   ))}
                 </FormSelect>
-              </FormGroup>
-            </Form>
+              </ToolbarItem>
+            </ToolbarGroup>
+            <ToolbarGroup
+              align={{ default: "alignEnd" }}
+              gap={{ default: "gapSm" }}
+            >
+              {changed && (
+                <ToolbarItem>
+                  <Label isCompact color="orange">
+                    {t("quickThemeUnsaved")}
+                  </Label>
+                </ToolbarItem>
+              )}
+              <ToolbarItem>
+                <Button
+                  data-testid="quick-theme-save"
+                  isDisabled={!changed || saving}
+                  isLoading={saving}
+                  onClick={() => void save()}
+                >
+                  {t("quickThemeSaveBranding")}
+                </Button>
+              </ToolbarItem>
+            </ToolbarGroup>
+          </ToolbarContent>
+        </Toolbar>
+        <div className="kc-realm-branding__workspace">
+          <aside
+            id={sidebarId}
+            hidden={!sidebarOpen}
+            aria-label={t("quickThemeSettings")}
+            className="kc-realm-branding__sidebar"
+          >
+            <Panel variant="bordered">
+              <PanelMain>
+                <PanelMainBody>
+                  <SharedBrandingPanel
+                    branding={branding}
+                    onBrandingChange={setBranding}
+                    disabled={saving}
+                  />
+                </PanelMainBody>
+              </PanelMain>
+            </Panel>
+          </aside>
+          <div className="kc-realm-branding__preview">
             <div aria-live="polite">
               {preview.status === "loading" && (
                 <Spinner aria-label={t("spinnerLoading")} />
