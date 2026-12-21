@@ -84,6 +84,41 @@ test.describe("Realm settings quick theme", () => {
     await expect(layout).toBeFocused();
   });
 
+  test("separates the Theme JAR generator without discarding the editor draft", async ({
+    page,
+  }) => {
+    await login(page);
+    await goToRealm(page, realmName);
+    await goToRealmSettings(page);
+    await page.getByTestId("rs-themes-tab").click();
+
+    const themes = page.getByTestId("themes-editor-tab");
+    const jar = page.getByTestId("themeJar-tab");
+    const color = page.getByTestId("quick-theme-hex");
+    const download = page.getByRole("button", { name: "Download theme JAR" });
+
+    await expect(themes).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("theme-selection")).toBeVisible();
+    await expect(download).toBeHidden();
+    await color.fill("#406A4D");
+
+    await jar.click();
+    await expect(page).toHaveURL(/\/realm-settings\/themes\/themeJar$/);
+    await expect(jar).toHaveAttribute("aria-selected", "true");
+    await expect(download).toBeVisible();
+    await expect(color).toBeHidden();
+
+    await themes.click();
+    await expect(themes).toHaveAttribute("aria-selected", "true");
+    await expect(color).toHaveValue("#406A4D");
+    await expect(page.getByTestId("quick-theme-save")).toBeEnabled();
+
+    await jar.click();
+    await page.reload();
+    await expect(jar).toHaveAttribute("aria-selected", "true");
+    await expect(download).toBeVisible();
+  });
+
   test("previews login branding as a draft and saves or removes the realm override", async ({
     page,
   }) => {
