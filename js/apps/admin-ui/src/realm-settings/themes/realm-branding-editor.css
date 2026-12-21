@@ -17,6 +17,11 @@
   margin-block-end: var(--pf-t--global--spacer--md);
 }
 
+/* Hide the status without changing the toolbar width or wrapping. */
+.kc-realm-branding__status-hidden {
+  visibility: hidden;
+}
+
 .kc-realm-branding__scenario {
   min-inline-size: 0;
 }

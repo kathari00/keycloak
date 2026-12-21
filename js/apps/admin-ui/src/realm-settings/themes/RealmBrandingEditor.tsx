@@ -315,13 +315,17 @@ function RealmBrandingForm({
                 align={{ default: "alignEnd" }}
                 gap={{ default: "gapSm" }}
               >
-                {changed && (
-                  <ToolbarItem>
-                    <Label isCompact color="orange">
-                      {t("quickThemeUnsaved")}
-                    </Label>
-                  </ToolbarItem>
-                )}
+                <ToolbarItem>
+                  <Label
+                    isCompact
+                    color="orange"
+                    className={
+                      changed ? undefined : "kc-realm-branding__status-hidden"
+                    }
+                  >
+                    {t("quickThemeUnsaved")}
+                  </Label>
+                </ToolbarItem>
                 <ToolbarItem>
                   <Button
                     data-testid="quick-theme-save"

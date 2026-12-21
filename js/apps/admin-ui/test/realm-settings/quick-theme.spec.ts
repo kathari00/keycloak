@@ -152,6 +152,20 @@ test.describe("Realm settings quick theme", () => {
       }
     });
 
+    const status = page.getByText("Unsaved changes", { exact: true });
+    const save = page.getByTestId("quick-theme-save");
+    await expect(status).toBeHidden();
+    const scenarioPosition = await scenario.boundingBox();
+    const savePosition = await save.boundingBox();
+    await colorInput.fill("#406A4D");
+    await expect(status).toBeVisible();
+    expect(await scenario.boundingBox()).toEqual(scenarioPosition);
+    expect(await save.boundingBox()).toEqual(savePosition);
+    await colorInput.fill("");
+    await expect(status).toBeHidden();
+    expect(await scenario.boundingBox()).toEqual(scenarioPosition);
+    expect(await save.boundingBox()).toEqual(savePosition);
+
     await page.getByTestId("quick-theme-layout").selectOption("card");
     await page.getByTestId("quick-theme-layout").selectOption("split");
     await colorInput.fill("#406A4D");
@@ -198,7 +212,6 @@ test.describe("Realm settings quick theme", () => {
       (await adminClient.getRealm(realmName))?.attributes?.[attribute],
     ).toBeUndefined();
 
-    const save = page.getByTestId("quick-theme-save");
     await save.click();
     await expect(save).toBeFocused();
     await expect(save).toHaveAttribute("aria-disabled", "true");
