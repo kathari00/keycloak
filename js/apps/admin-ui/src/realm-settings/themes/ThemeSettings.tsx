@@ -1,13 +1,11 @@
 import type RealmRepresentation from "@keycloak/keycloak-admin-client/lib/defs/realmRepresentation";
 import { SelectControl } from "@keycloak/keycloak-ui-shared";
 import { ActionGroup, Button, PageSection } from "@patternfly/react-core";
-import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FormAccess } from "../../components/form/FormAccess";
 import { DefaultSwitchControl } from "../../components/SwitchControl";
 import { useServerInfo } from "../../context/server-info/ServerInfoProvider";
-import { convertToFormValues } from "../../util";
 
 type ThemeSettingsTabProps = {
   realm: RealmRepresentation;
@@ -17,14 +15,16 @@ type ThemeSettingsTabProps = {
 export const ThemeSettingsTab = ({ realm, save }: ThemeSettingsTabProps) => {
   const { t } = useTranslation();
 
-  const form = useForm<RealmRepresentation>();
-  const { handleSubmit, setValue } = form;
-  const themeTypes = useServerInfo().themes!;
-
-  const setupForm = () => {
-    convertToFormValues(realm, setValue);
+  const defaults = {
+    loginTheme: realm.loginTheme ?? "",
+    accountTheme: realm.accountTheme ?? "",
+    adminTheme: realm.adminTheme ?? "",
+    emailTheme: realm.emailTheme ?? "",
+    attributes: { darkMode: realm.attributes?.darkMode ?? "true" },
   };
-  useEffect(setupForm, []);
+  const form = useForm<RealmRepresentation>({ defaultValues: defaults });
+  const { handleSubmit, reset } = form;
+  const themeTypes = useServerInfo().themes!;
 
   const appendEmptyChoice = (items: { key: string; value: string }[]) => [
     { key: "", value: t("choose") },
@@ -37,7 +37,12 @@ export const ThemeSettingsTab = ({ realm, save }: ThemeSettingsTabProps) => {
         isHorizontal
         role="manage-realm"
         className="pf-v6-u-mt-lg"
-        onSubmit={handleSubmit(save)}
+        onSubmit={handleSubmit((values) =>
+          save({
+            ...values,
+            attributes: { ...realm.attributes, ...values.attributes },
+          }),
+        )}
       >
         <FormProvider {...form}>
           <DefaultSwitchControl
@@ -111,7 +116,7 @@ export const ThemeSettingsTab = ({ realm, save }: ThemeSettingsTabProps) => {
           <Button variant="primary" type="submit" data-testid="themes-tab-save">
             {t("save")}
           </Button>
-          <Button variant="link" onClick={setupForm}>
+          <Button variant="link" onClick={() => reset(defaults)}>
             {t("revert")}
           </Button>
         </ActionGroup>

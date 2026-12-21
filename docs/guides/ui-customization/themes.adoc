@@ -127,17 +127,19 @@ It can be useful for instance if you redeployed custom providers or custom theme
 === Previewing login templates during development
 
 When running `start-dev`, realm administrators can open *Realm settings*, choose
-*Themes*, and open the *Theme preview (dev)* tab. Select a login screen to preview
-it with the realm's installed login theme. Make changes to the theme files in
-your editor and select *Reload preview* to render the selected screen again.
+*Themes*, and select a login screen to preview with the realm's installed login
+theme. Make changes to the theme files in your editor and select *Reload preview*
+to render the selected screen again. Changes in *Theme settings* are previewed
+immediately but only take effect for the realm after selecting *Save theme*.
 
 Only the selected screen is rendered. The preview uses synthetic page state;
 it does not authenticate a user, generate credentials, or write theme files.
 The development catalog covers built-in user-facing login screens with preview
 fixtures, not partial templates, custom flow pages, or protocol redirects.
 
-The development tab and its page catalog are unavailable in production mode.
-The Quick Theme editor, if enabled, still has its smaller preview.
+In production mode, the same *Themes* tab provides the smaller preview only
+if the Quick Theme feature is enabled. The extended catalog and *Reload preview*
+are available only in development mode.
 
 === Theme properties
 

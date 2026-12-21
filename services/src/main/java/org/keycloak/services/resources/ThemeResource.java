@@ -45,7 +45,6 @@ import jakarta.ws.rs.core.UriBuilder;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.Provider;
 
-import org.keycloak.common.Profile;
 import org.keycloak.common.Version;
 import org.keycloak.common.util.MimeTypeUtil;
 import org.keycloak.encoding.ResourceEncodingHelper;
@@ -98,7 +97,7 @@ public class ThemeResource {
         }
 
         try {
-            if (type.get() == Theme.Type.LOGIN && Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)
+            if (type.get() == Theme.Type.LOGIN && RealmLoginBranding.isEnabled()
                     && RealmLoginBranding.isStylesheetPath(path)
                     && RESOURCE_TAG_PATTERN.matcher(version).matches()) {
                 // Realm styles are mutable, unlike static theme files. Do not send an ETag or use the shared resource cache.

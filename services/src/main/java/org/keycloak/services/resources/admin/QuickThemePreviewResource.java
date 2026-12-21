@@ -106,7 +106,7 @@ public final class QuickThemePreviewResource {
 
         // The realm editor explicitly passes null for an unbranded base document.
         // A read-only preview omits the key and keeps the normal runtime stylesheet.
-        boolean useDraft = developmentPage == null && request.containsKey("primaryColor");
+        boolean useDraft = request.containsKey("primaryColor");
         String color = request.get("primaryColor");
         String css = useDraft ? RealmLoginBranding.stylesheet(color) : null;
         if (useDraft && color != null && !color.isEmpty() && css == null) {

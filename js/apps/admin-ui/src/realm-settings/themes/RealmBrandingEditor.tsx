@@ -55,7 +55,13 @@ type Preview = {
   html?: string;
 };
 
-export function RealmBrandingEditor({ realm }: { realm: RealmRepresentation }) {
+export function RealmBrandingEditor({
+  realm,
+  development,
+}: {
+  realm: RealmRepresentation;
+  development: boolean;
+}) {
   const { hasAccess } = useAccess();
   const { realm: realmName } = useRealm();
 
@@ -68,6 +74,7 @@ export function RealmBrandingEditor({ realm }: { realm: RealmRepresentation }) {
       key={realmName}
       realmName={realmName}
       theme={realm.loginTheme}
+      development={development}
       initialBranding={readBranding(
         Object.fromEntries(
           BRANDING_FIELDS.map((field) => [
@@ -96,20 +103,6 @@ export function ClientLoginThemePreview({
       clientId={clientId}
       theme={loginTheme}
       initialBranding={{}}
-    />
-  );
-}
-
-export function DevelopmentThemePreview({ theme }: { theme?: string }) {
-  const { realm: realmName } = useRealm();
-
-  return (
-    <RealmBrandingForm
-      key={realmName}
-      realmName={realmName}
-      theme={theme}
-      initialBranding={{}}
-      development
     />
   );
 }
@@ -160,7 +153,7 @@ function RealmBrandingForm({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const readOnly = development || clientId !== undefined;
+  const readOnly = clientId !== undefined;
   const changed =
     !readOnly &&
     BRANDING_FIELDS.some((field) => branding[field] !== savedBranding[field]);
@@ -276,11 +269,7 @@ function RealmBrandingForm({
       <div className="kc-realm-branding">
         <Toolbar
           aria-label={t(
-            development
-              ? "themeDevelopmentPreview"
-              : readOnly
-                ? "quickThemeClientPreview"
-                : "quickThemeRealmBranding",
+            readOnly ? "quickThemeClientPreview" : "quickThemeRealmBranding",
           )}
           role="group"
           className="kc-realm-branding__toolbar"

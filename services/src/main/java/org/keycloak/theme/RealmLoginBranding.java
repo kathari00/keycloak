@@ -25,6 +25,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.keycloak.common.Profile;
+import org.keycloak.common.util.Environment;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 
@@ -68,8 +69,12 @@ public final class RealmLoginBranding {
         return preview == null ? null : stylesheet(preview.primaryColor());
     }
 
+    public static boolean isEnabled() {
+        return Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME) || Environment.isDevMode();
+    }
+
     public static String stylesheetPath(KeycloakSession session, RealmModel realm) {
-        if (!Profile.isFeatureEnabled(Profile.Feature.QUICK_THEME)
+        if (!isEnabled()
                 || session.getAttribute(PREVIEW_ATTRIBUTE) != null || realm == null
                 || realmStylesheet(realm) == null) {
             return null;
