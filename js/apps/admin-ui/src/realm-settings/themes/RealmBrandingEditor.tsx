@@ -270,6 +270,21 @@ function RealmBrandingForm({
   return (
     <PageSection data-testid="quick-theme-branding">
       <div className="kc-realm-branding">
+        {!readOnly && (
+          <div className="kc-realm-branding__settings">
+            <Button
+              variant="secondary"
+              icon={<RhUiSidebarIcon />}
+              isClicked={sidebarOpen}
+              aria-expanded={sidebarOpen}
+              aria-controls={sidebarId}
+              onClick={() => setSidebarOpen((open) => !open)}
+              data-testid="quick-theme-toggle-settings"
+            >
+              {t("quickThemeSettings")}
+            </Button>
+          </div>
+        )}
         <Toolbar
           aria-label={t(
             readOnly ? "quickThemeClientPreview" : "quickThemeRealmBranding",
@@ -298,21 +313,6 @@ function RealmBrandingForm({
                 ))}
               </FormSelect>
             </ToolbarItem>
-            {!readOnly && (
-              <ToolbarItem>
-                <Button
-                  variant="secondary"
-                  icon={<RhUiSidebarIcon />}
-                  isClicked={sidebarOpen}
-                  aria-expanded={sidebarOpen}
-                  aria-controls={sidebarId}
-                  onClick={() => setSidebarOpen((open) => !open)}
-                  data-testid="quick-theme-toggle-settings"
-                >
-                  {t("quickThemeSettings")}
-                </Button>
-              </ToolbarItem>
-            )}
             {development && (
               <ToolbarItem>
                 <Button

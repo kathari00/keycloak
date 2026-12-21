@@ -2,6 +2,10 @@
   container: kc-realm-branding / inline-size;
 }
 
+.kc-realm-branding__settings {
+  margin-block-end: var(--pf-t--global--spacer--sm);
+}
+
 .kc-realm-branding__toolbar {
   border-block-end: 1px solid var(--pf-t--global--border--color--default);
   margin-block-end: var(--pf-t--global--spacer--md);

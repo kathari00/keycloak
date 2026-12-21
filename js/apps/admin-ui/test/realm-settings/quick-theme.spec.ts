@@ -22,7 +22,7 @@ test.describe("Realm settings quick theme", () => {
     test.skip(!enabled, "QUICK_THEME feature is not enabled on this server.");
   });
 
-  test("keeps unavailable Save theme focusable and in the preview toolbar", async ({
+  test("places Theme settings above the toolbar and keeps Save theme focusable", async ({
     page,
   }) => {
     await login(page);
@@ -32,7 +32,7 @@ test.describe("Realm settings quick theme", () => {
 
     const toolbar = page.getByRole("group", { name: "Realm login branding" });
     const scenario = toolbar.getByTestId("quick-theme-page");
-    const toggle = toolbar.getByTestId("quick-theme-toggle-settings");
+    const toggle = page.getByTestId("quick-theme-toggle-settings");
     const save = toolbar.getByTestId("quick-theme-save");
     await expect(scenario).toBeVisible();
     await expect(toggle).toBeVisible();
@@ -40,9 +40,18 @@ test.describe("Realm settings quick theme", () => {
     await expect(save).not.toHaveAttribute("disabled");
     await expect(save).toHaveAccessibleDescription("No changes to save.");
 
-    const reload = toolbar.getByTestId("theme-development-reload");
-    await ((await reload.isVisible()) ? reload : toggle).focus();
+    const toggleBounds = (await toggle.boundingBox())!;
+    const toolbarBounds = (await toolbar.boundingBox())!;
+    expect(toggleBounds.y + toggleBounds.height).toBeLessThan(toolbarBounds.y);
+    await toggle.focus();
     await page.keyboard.press("Tab");
+    await expect(scenario).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    // Dev mode adds one focusable Reload preview action before Save.
+    if (await toolbar.getByTestId("theme-development-reload").isVisible()) {
+      await page.keyboard.press("Tab");
+    }
     await expect(save).toBeFocused();
 
     const realmUpdates: string[] = [];
