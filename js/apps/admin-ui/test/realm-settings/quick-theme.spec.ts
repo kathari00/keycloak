@@ -87,6 +87,7 @@ test.describe("Realm settings quick theme", () => {
   test("separates the Theme JAR generator without discarding the editor draft", async ({
     page,
   }) => {
+    test.slow(); // Reloading the direct link boots the admin console a second time.
     await login(page);
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
@@ -106,6 +107,7 @@ test.describe("Realm settings quick theme", () => {
     await expect(page).toHaveURL(/\/realm-settings\/themes\/themeJar$/);
     await expect(jar).toHaveAttribute("aria-selected", "true");
     await expect(download).toBeVisible();
+    await expect(jar).toBeFocused();
     await expect(color).toBeHidden();
 
     await themes.click();
@@ -115,7 +117,9 @@ test.describe("Realm settings quick theme", () => {
 
     await jar.click();
     await page.reload();
-    await expect(jar).toHaveAttribute("aria-selected", "true");
+    await expect(jar).toHaveAttribute("aria-selected", "true", {
+      timeout: 30_000,
+    });
     await expect(download).toBeVisible();
   });
 

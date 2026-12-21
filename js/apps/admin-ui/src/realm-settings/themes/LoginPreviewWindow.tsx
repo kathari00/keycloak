@@ -77,6 +77,7 @@ export const LoginPreviewWindow = ({ cssVars }: LoginPreviewWindowProps) => {
         </div>
         <LoginPage loginTitle="Sign in to your account">
           <LoginForm
+            noAutoFocus
             usernameLabel="Username or email"
             loginButtonLabel="Sign In"
             onLoginButtonClick={(event) => event.preventDefault()}
