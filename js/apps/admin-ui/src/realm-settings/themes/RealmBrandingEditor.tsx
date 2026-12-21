@@ -138,6 +138,7 @@ function RealmBrandingForm({
     () => window.matchMedia("(min-width: 62rem)").matches,
   );
   const sidebarId = useId();
+  const saveStatusId = useId();
   const [stageWidth, setStageWidth] = useState(0);
   const fitDesktop =
     stageWidth >= MIN_SCALED_PREVIEW_WIDTH &&
@@ -157,6 +158,8 @@ function RealmBrandingForm({
   const changed =
     !readOnly &&
     BRANDING_FIELDS.some((field) => branding[field] !== savedBranding[field]);
+
+  const saveUnavailable = !changed || saving;
 
   const projectBranding = () => {
     const root = frame.current?.contentDocument?.documentElement;
@@ -275,47 +278,6 @@ function RealmBrandingForm({
           className="kc-realm-branding__toolbar"
           inset={{ default: "insetNone" }}
         >
-          {!readOnly && (
-            <ToolbarContent>
-              <ToolbarGroup gap={{ default: "gapSm" }}>
-                <ToolbarItem>
-                  <Button
-                    variant="secondary"
-                    icon={<RhUiSidebarIcon />}
-                    isClicked={sidebarOpen}
-                    aria-expanded={sidebarOpen}
-                    aria-controls={sidebarId}
-                    onClick={() => setSidebarOpen((open) => !open)}
-                    data-testid="quick-theme-toggle-settings"
-                  >
-                    {t("quickThemeSettings")}
-                  </Button>
-                </ToolbarItem>
-              </ToolbarGroup>
-              <ToolbarGroup
-                align={{ default: "alignEnd" }}
-                gap={{ default: "gapSm" }}
-              >
-                {changed && (
-                  <ToolbarItem>
-                    <Label isCompact color="orange">
-                      {t("quickThemeUnsaved")}
-                    </Label>
-                  </ToolbarItem>
-                )}
-                <ToolbarItem>
-                  <Button
-                    data-testid="quick-theme-save"
-                    isDisabled={!changed || saving}
-                    isLoading={saving}
-                    onClick={() => void save()}
-                  >
-                    {t("quickThemeSaveBranding")}
-                  </Button>
-                </ToolbarItem>
-              </ToolbarGroup>
-            </ToolbarContent>
-          )}
           <ToolbarContent>
             <ToolbarItem
               flexGrow={{ default: "flexGrow" }}
@@ -336,6 +298,21 @@ function RealmBrandingForm({
                 ))}
               </FormSelect>
             </ToolbarItem>
+            {!readOnly && (
+              <ToolbarItem>
+                <Button
+                  variant="secondary"
+                  icon={<RhUiSidebarIcon />}
+                  isClicked={sidebarOpen}
+                  aria-expanded={sidebarOpen}
+                  aria-controls={sidebarId}
+                  onClick={() => setSidebarOpen((open) => !open)}
+                  data-testid="quick-theme-toggle-settings"
+                >
+                  {t("quickThemeSettings")}
+                </Button>
+              </ToolbarItem>
+            )}
             {development && (
               <ToolbarItem>
                 <Button
@@ -347,6 +324,50 @@ function RealmBrandingForm({
                   {t("themeDevelopmentReload")}
                 </Button>
               </ToolbarItem>
+            )}
+            {!readOnly && (
+              <ToolbarGroup
+                align={{ default: "alignEnd" }}
+                gap={{ default: "gapSm" }}
+              >
+                {changed && (
+                  <ToolbarItem>
+                    <Label isCompact color="orange">
+                      {t("quickThemeUnsaved")}
+                    </Label>
+                  </ToolbarItem>
+                )}
+                <ToolbarItem>
+                  <Button
+                    data-testid="quick-theme-save"
+                    variant={saveUnavailable ? "secondary" : "primary"}
+                    // Keep the button in the tab order without the low-contrast
+                    // disabled styling. aria-disabled does not block activation.
+                    aria-disabled={saveUnavailable || undefined}
+                    aria-describedby={
+                      saveUnavailable ? saveStatusId : undefined
+                    }
+                    aria-busy={saving || undefined}
+                    isLoading={saving}
+                    onClick={(event) => {
+                      if (saveUnavailable) {
+                        event.preventDefault();
+                        return;
+                      }
+                      void save();
+                    }}
+                  >
+                    {t("quickThemeSaveBranding")}
+                  </Button>
+                  <span id={saveStatusId} hidden>
+                    {t(
+                      saving
+                        ? "quickThemeSavingBranding"
+                        : "quickThemeNothingToSave",
+                    )}
+                  </span>
+                </ToolbarItem>
+              </ToolbarGroup>
             )}
           </ToolbarContent>
         </Toolbar>

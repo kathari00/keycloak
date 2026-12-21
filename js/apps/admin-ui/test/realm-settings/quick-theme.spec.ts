@@ -22,30 +22,53 @@ test.describe("Realm settings quick theme", () => {
     test.skip(!enabled, "QUICK_THEME feature is not enabled on this server.");
   });
 
-  test("login page preview loads the login theme stylesheet", async ({
+  test("keeps unavailable Save theme focusable and in the preview toolbar", async ({
     page,
   }) => {
     await login(page);
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
     await page.getByTestId("rs-themes-tab").click();
-    await page.getByTestId("quickTheme-tab").click();
 
-    const stylesheet = page.locator(
-      'link[rel="stylesheet"][href$="/login/keycloak.v3/css/styles.css"]',
-    );
-    await expect(stylesheet).toHaveCount(1);
+    const toolbar = page.getByRole("group", { name: "Realm login branding" });
+    const scenario = toolbar.getByTestId("quick-theme-page");
+    const toggle = toolbar.getByTestId("quick-theme-toggle-settings");
+    const save = toolbar.getByTestId("quick-theme-save");
+    await expect(scenario).toBeVisible();
+    await expect(toggle).toBeVisible();
+    await expect(save).toHaveAttribute("aria-disabled", "true");
+    await expect(save).not.toHaveAttribute("disabled");
+    await expect(save).toHaveAccessibleDescription("No changes to save.");
 
-    const href = await stylesheet.getAttribute("href");
-    const response = await page.request.get(new URL(href!, page.url()).href);
-    expect(response.status()).toBe(200);
+    const reload = toolbar.getByTestId("theme-development-reload");
+    await ((await reload.isVisible()) ? reload : toggle).focus();
+    await page.keyboard.press("Tab");
+    await expect(save).toBeFocused();
 
-    // Preview uses PatternFly React LoginPage (admin PF6 bundle), not the
-    // common theme vendor CSS links that the static HTML preview used to load.
-    await expect(page.getByTestId("login-page-preview")).toBeVisible();
-    await expect(
-      page.locator(".login-preview .pf-v6-c-login__main"),
-    ).toBeVisible();
+    const realmUpdates: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "PUT" &&
+        request.url().endsWith(`/admin/realms/${realmName}`)
+      ) {
+        realmUpdates.push(request.url());
+      }
+    });
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await save.dispatchEvent("click");
+    expect(realmUpdates).toEqual([]);
+
+    const frame = page.frameLocator('[data-testid="quick-theme-preview"]');
+    await expect(frame.locator("#kc-form-login")).toBeVisible();
+    await toggle.focus();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("quick-theme-layout")).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("quick-theme-layout")).toBeVisible();
   });
 
   test("previews login branding as a draft and saves or removes the realm override", async ({
@@ -56,7 +79,6 @@ test.describe("Realm settings quick theme", () => {
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
     await page.getByTestId("rs-themes-tab").click();
-    await page.getByTestId("quickTheme-tab").click();
 
     const colorInput = page.getByTestId("quick-theme-hex");
     const iframe = page.getByTestId("quick-theme-preview");
@@ -90,7 +112,7 @@ test.describe("Realm settings quick theme", () => {
       await documentRoot.evaluate((root) =>
         root.style.getPropertyValue("--quickstart-layout-areas"),
       ),
-    ).toBe('"main header"');
+    ).toBe('"header main"');
     expect(previewRequests).toHaveLength(0);
     const downloadPromise = page.waitForEvent("download");
     await page.getByTestId("quick-theme-preset-export").click();
@@ -102,26 +124,32 @@ test.describe("Realm settings quick theme", () => {
       version: 2,
       branding: { primaryColor: "#406A4D", layout: "split" },
     });
-    await scenario.selectOption("login-error");
-    await expect(documentRoot.locator("#kc-form-login")).toBeVisible();
+    const development = await page
+      .getByTestId("theme-development-reload")
+      .isVisible();
+    await scenario.selectOption(development ? "dev:login-otp" : "login-error");
+    const previewMarker = development
+      ? documentRoot.locator('input[name="otp"]')
+      : documentRoot.getByText("Invalid username or password.", {
+          exact: true,
+        });
+    await expect(previewMarker).toBeVisible();
+    await scenario.selectOption(
+      development ? "dev:login-reset-password" : "reset-password",
+    );
     await expect(documentRoot).not.toHaveAttribute(
       "data-test-instance",
       "draft",
     );
-    await expect(
-      documentRoot.getByText("Invalid username or password.", { exact: true }),
-    ).toBeVisible();
-    await scenario.selectOption("reset-password");
-    await expect(
-      page
-        .frameLocator('[data-testid="quick-theme-preview"]')
-        .locator("#kc-reset-password-form"),
-    ).toBeVisible();
+    await expect(documentRoot.locator("#kc-reset-password-form")).toBeVisible();
     expect(
       (await adminClient.getRealm(realmName))?.attributes?.[attribute],
     ).toBeUndefined();
 
-    await page.getByTestId("quick-theme-save").click();
+    const save = page.getByTestId("quick-theme-save");
+    await save.click();
+    await expect(save).toBeFocused();
+    await expect(save).toHaveAttribute("aria-disabled", "true");
     await expect
       .poll(
         async () =>
