@@ -55,12 +55,29 @@ type Preview = {
   html?: string;
 };
 
+type DraftImport = { branding: Branding; legacy: boolean };
+
+export function readRealmBranding(realm: RealmRepresentation): Branding {
+  return readBranding(
+    Object.fromEntries(
+      BRANDING_FIELDS.map((field) => [
+        field,
+        realm.attributes?.[attributePrefix + field],
+      ]),
+    ),
+  );
+}
+
 export function RealmBrandingEditor({
   realm,
   development,
+  imported,
+  onDraftChange,
 }: {
   realm: RealmRepresentation;
   development: boolean;
+  imported?: DraftImport;
+  onDraftChange?: (branding: Branding) => void;
 }) {
   const { hasAccess } = useAccess();
   const { realm: realmName } = useRealm();
@@ -75,14 +92,9 @@ export function RealmBrandingEditor({
       realmName={realmName}
       theme={realm.loginTheme}
       development={development}
-      initialBranding={readBranding(
-        Object.fromEntries(
-          BRANDING_FIELDS.map((field) => [
-            field,
-            realm.attributes?.[attributePrefix + field],
-          ]).filter(([, value]) => value !== undefined),
-        ),
-      )}
+      initialBranding={readRealmBranding(realm)}
+      imported={imported}
+      onDraftChange={onDraftChange}
     />
   );
 }
@@ -113,12 +125,16 @@ function RealmBrandingForm({
   theme,
   clientId,
   development = false,
+  imported,
+  onDraftChange,
 }: {
   realmName: string;
   initialBranding: Branding;
   theme?: string;
   clientId?: string;
   development?: boolean;
+  imported?: DraftImport;
+  onDraftChange?: (branding: Branding) => void;
 }) {
   const { t } = useTranslation();
   const { adminClient } = useAdminClient();
@@ -126,6 +142,16 @@ function RealmBrandingForm({
   const { refresh } = useRealm();
   const [savedBranding, setSavedBranding] = useState(initialBranding);
   const [branding, setBranding] = useState(initialBranding);
+  useEffect(() => {
+    if (!imported) return;
+    setBranding((current) =>
+      imported.legacy
+        ? { ...current, ...imported.branding }
+        : imported.branding,
+    );
+    setSidebarOpen(true);
+  }, [imported]);
+  useEffect(() => onDraftChange?.(branding), [branding, onDraftChange]);
   const [page, setPage] = useState(development ? "dev:login" : "login");
   const [developmentPages, setDevelopmentPages] = useState<PreviewPage[]>([]);
   const [catalogFailed, setCatalogFailed] = useState(false);

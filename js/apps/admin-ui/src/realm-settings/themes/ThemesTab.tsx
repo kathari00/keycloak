@@ -8,7 +8,7 @@ import {
 } from "@patternfly/react-core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 import {
   RoutableTabs,
   useRoutableTab,
@@ -19,8 +19,10 @@ import type { Environment } from "../../environment-types";
 import useIsFeatureEnabled, { Feature } from "../../utils/useIsFeatureEnabled";
 import { toRealmSettings } from "../routes/RealmSettings";
 import { toThemesTab } from "../routes/ThemesTab";
-import { QuickTheme } from "./QuickTheme";
-import { RealmBrandingEditor } from "./RealmBrandingEditor";
+import { readRealmBranding, RealmBrandingEditor } from "./RealmBrandingEditor";
+import { ThemeJarPanel } from "./ThemeJarPanel";
+import type { ThemeArchive } from "./theme-jar";
+import type { Branding } from "./shared-branding/preset";
 import { ThemeSettingsTab } from "./ThemeSettings";
 
 type ThemesTabProps = {
@@ -28,7 +30,11 @@ type ThemesTabProps = {
   save: (realm: RealmRepresentation) => void;
 };
 
-export default function ThemesTab({ realm, save }: ThemesTabProps) {
+export default function ThemesTab(props: ThemesTabProps) {
+  return <RealmThemesTab key={props.realm.realm} {...props} />;
+}
+
+function RealmThemesTab({ realm, save }: ThemesTabProps) {
   const { t } = useTranslation();
   const isFeatureEnabled = useIsFeatureEnabled();
   const quickThemeEnabled = isFeatureEnabled(Feature.QuickTheme);
@@ -38,6 +44,14 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
   const development = !!environment.themePreviewDevMode;
   const legacySettings = useMatch("/:realm/realm-settings/themes/settings");
   const jarSelected = useMatch("/:realm/realm-settings/themes/themeJar");
+  const navigate = useNavigate();
+  const [archive, setArchive] = useState<ThemeArchive>();
+  const [imported, setImported] = useState<ThemeArchive>();
+  const [draft, setDraft] = useState<Branding>();
+  const [importRequest, setImportRequest] = useState<{
+    branding: Branding;
+    legacy: boolean;
+  }>();
   const [settingsOpen, setSettingsOpen] = useState(!!legacySettings);
   const { realm: realmName } = useRealm();
   const themesLocation = toRealmSettings({ realm: realmName, tab: "themes" });
@@ -62,11 +76,14 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
           {settingsOpen && <ThemeSettingsTab realm={realm} save={save} />}
         </ExpandableSection>
       </PageSection>
-      <RealmBrandingEditor realm={realm} development={development} />
+      <RealmBrandingEditor
+        realm={realm}
+        development={development}
+        imported={importRequest}
+        onDraftChange={setDraft}
+      />
     </>
   );
-
-  if (!quickThemeEnabled) return themes;
 
   return (
     <RoutableTabs
@@ -88,7 +105,24 @@ export default function ThemesTab({ realm, save }: ThemesTabProps) {
         data-testid="themeJar-tab"
         {...themeJarTab}
       >
-        {jarSelected && <QuickTheme realm={realm} />}
+        {jarSelected && (
+          <ThemeJarPanel
+            realmName={realmName}
+            draft={draft ?? readRealmBranding(realm)}
+            archive={archive}
+            editingArchive={archive !== undefined && archive === imported}
+            onArchiveChange={setArchive}
+            onEdit={(selected) => {
+              if (!selected.branding) return;
+              setImported(selected);
+              setImportRequest({
+                branding: selected.branding,
+                legacy: selected.legacy,
+              });
+              void navigate(themesLocation);
+            }}
+          />
+        )}
       </Tab>
     </RoutableTabs>
   );

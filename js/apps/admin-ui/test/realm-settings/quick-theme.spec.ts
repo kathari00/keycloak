@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import JSZip from "jszip";
 import { v4 as uuid } from "uuid";
 import adminClient from "../utils/AdminClient.ts";
 import { login } from "../utils/login.ts";
@@ -84,10 +85,10 @@ test.describe("Realm settings quick theme", () => {
     await expect(layout).toBeFocused();
   });
 
-  test("separates the Theme JAR generator without discarding the editor draft", async ({
+  test("reuses the live editor for JAR drafts and preserves archive assets", async ({
     page,
   }) => {
-    test.slow(); // Reloading the direct link boots the admin console a second time.
+    test.slow();
     await login(page);
     await goToRealm(page, realmName);
     await goToRealmSettings(page);
@@ -96,31 +97,84 @@ test.describe("Realm settings quick theme", () => {
     const themes = page.getByTestId("themes-editor-tab");
     const jar = page.getByTestId("themeJar-tab");
     const color = page.getByTestId("quick-theme-hex");
-    const download = page.getByRole("button", { name: "Download theme JAR" });
+    const file = page.getByTestId("theme-jar-file");
+    const save = page.getByTestId("quick-theme-save");
 
     await expect(themes).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("theme-selection")).toBeVisible();
-    await expect(download).toBeHidden();
+    await expect(file).toBeHidden();
     await color.fill("#406A4D");
-
     await jar.click();
     await expect(page).toHaveURL(/\/realm-settings\/themes\/themeJar$/);
-    await expect(jar).toHaveAttribute("aria-selected", "true");
-    await expect(download).toBeVisible();
+    await expect(file).toBeVisible();
     await expect(jar).toBeFocused();
     await expect(color).toBeHidden();
-
     await themes.click();
-    await expect(themes).toHaveAttribute("aria-selected", "true");
     await expect(color).toHaveValue("#406A4D");
-    await expect(page.getByTestId("quick-theme-save")).toBeEnabled();
+
+    const zip = new JSZip();
+    zip.file(
+      "META-INF/keycloak-themes.json",
+      JSON.stringify({
+        themes: [{ name: "test-login", types: ["login", "common"] }],
+      }),
+    );
+    zip.file(
+      "theme/test-login/login/theme.properties",
+      "parent=keycloak.v3\nstyles=css/styles.css\n",
+    );
+    const logo = "theme/test-login/common/resources/img/logo.png";
+    const logoBytes = Buffer.from([1, 2, 3, 4]);
+    zip.file(logo, logoBytes);
+    zip.file(
+      "theme-settings.json",
+      JSON.stringify({
+        light: { "primary-color--100": "#813346" },
+        logo,
+      }),
+    );
 
     await jar.click();
+    await file.locator('input[type="file"]').setInputFiles({
+      name: "theme.jar",
+      mimeType: "application/java-archive",
+      buffer: await zip.generateAsync({ type: "nodebuffer" }),
+    });
+    await page.getByTestId("theme-jar-edit").click();
+    await expect(themes).toHaveAttribute("aria-selected", "true");
+    await expect(color).toHaveValue("#813346");
+    await expect(save).toBeEnabled();
+    await color.fill("#235831");
+    await jar.click();
+    const downloadPromise = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download JAR with current branding" })
+      .click();
+    const download = await downloadPromise;
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const exported = await JSZip.loadAsync(Buffer.concat(chunks));
+    expect(await exported.file(logo)?.async("nodebuffer")).toEqual(logoBytes);
+    expect(
+      await exported.file("theme-branding.json")?.async("string"),
+    ).toContain("#235831");
+    expect(
+      await exported
+        .file("theme/test-login/login/resources/css/realm-branding.css")
+        ?.async("string"),
+    ).toContain("--quickstart-primary-color: #235831");
+    expect(
+      (await adminClient.getRealm(realmName))?.attributes?.[
+        "quickTheme.login.primaryColor"
+      ],
+    ).toBeUndefined();
+
     await page.reload();
     await expect(jar).toHaveAttribute("aria-selected", "true", {
       timeout: 30_000,
     });
-    await expect(download).toBeVisible();
+    await expect(file).toBeVisible();
   });
 
   test("previews login branding as a draft and saves or removes the realm override", async ({
