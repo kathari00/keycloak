@@ -78,6 +78,7 @@ import { getProtocolName, isRealmClient } from "./utils";
 import { UserEvents } from "../events/UserEvents";
 import { useIsAdminPermissionsClient } from "../utils/useIsAdminPermissionsClient";
 import { AdminEvents } from "../events/AdminEvents";
+import { ClientLoginThemePreview } from "../realm-settings/themes/RealmBrandingEditor";
 
 type ClientDetailHeaderProps = {
   onChange: (value: boolean) => void;
@@ -293,7 +294,7 @@ function ClientDetailsForm() {
   const { t } = useTranslation();
   const { addAlert, addError } = useAlerts();
   const { realm, realmRepresentation } = useRealm();
-  const { hasAccess } = useAccess();
+  const { hasAccess, hasSomeAccess } = useAccess();
   const isFeatureEnabled = useIsFeatureEnabled();
 
   const hasManageAuthorization = hasAccess("manage-authorization");
@@ -393,6 +394,7 @@ function ClientDetailsForm() {
     });
 
   const settingsTab = useRoutableTab(tab("settings"));
+  const loginPreviewTab = useRoutableTab(tab("loginPreview"));
   const keysTab = useRoutableTab(tab("keys"));
   const credentialsTab = useRoutableTab(tab("credentials"));
   const rolesTab = useRoutableTab(tab("roles"));
@@ -737,6 +739,28 @@ function ClientDetailsForm() {
                 reset={() => setupForm(client)}
               />
             </Tab>
+            {isFeatureEnabled(Feature.QuickTheme) &&
+              hasSomeAccess("view-realm", "manage-realm") &&
+              !!client.clientId &&
+              !client.bearerOnly &&
+              (client.protocol === "saml" ||
+                (client.protocol === "openid-connect" &&
+                  (client.standardFlowEnabled ||
+                    client.implicitFlowEnabled))) && (
+                <Tab
+                  id="loginPreview"
+                  data-testid="clientLoginPreviewTab"
+                  title={
+                    <TabTitleText>{t("quickThemeClientPreview")}</TabTitleText>
+                  }
+                  {...loginPreviewTab}
+                >
+                  <ClientLoginThemePreview
+                    clientId={client.clientId}
+                    loginTheme={client.attributes?.login_theme}
+                  />
+                </Tab>
+              )}
             {((!client.publicClient && !isRealmClient(client)) ||
               client.protocol === "saml") && (
               <Tab

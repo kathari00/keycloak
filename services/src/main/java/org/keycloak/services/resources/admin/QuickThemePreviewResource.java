@@ -69,12 +69,12 @@ public final class QuickThemePreviewResource {
             default -> throw new BadRequestException("Unknown login preview state");
         };
 
+        // The realm editor explicitly passes null for an unbranded base document.
+        // A read-only preview omits the key and keeps the normal runtime stylesheet.
+        boolean useDraft = request.containsKey("primaryColor");
         String color = request.get("primaryColor");
-        if (!request.containsKey("primaryColor")) {
-            color = session.getContext().getRealm().getAttribute(RealmLoginBranding.PRIMARY_COLOR_ATTRIBUTE);
-        }
         String css = RealmLoginBranding.stylesheet(color);
-        if (request.containsKey("primaryColor") && color != null && !color.isEmpty() && css == null) {
+        if (useDraft && color != null && !color.isEmpty() && css == null) {
             throw new BadRequestException("Enter a hexadecimal color");
         }
 
@@ -90,7 +90,9 @@ public final class QuickThemePreviewResource {
 
         ClientModel previousClient = session.getContext().getClient();
         session.getContext().setClient(client);
-        RealmLoginBranding.setPreviewPrimaryColor(session, null);
+        if (useDraft) {
+            RealmLoginBranding.setPreviewPrimaryColor(session, null);
+        }
         try {
             PreviewForms forms = new PreviewForms(session);
             if ("login-error".equals(request.get("page"))) {
@@ -115,7 +117,9 @@ public final class QuickThemePreviewResource {
                         .build();
             }
         } finally {
-            RealmLoginBranding.clearPreviewPrimaryColor(session);
+            if (useDraft) {
+                RealmLoginBranding.clearPreviewPrimaryColor(session);
+            }
             session.getContext().setClient(previousClient);
         }
     }

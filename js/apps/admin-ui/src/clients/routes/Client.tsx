@@ -5,6 +5,7 @@ import type { AppRouteObject } from "../../routes";
 
 export type ClientTab =
   | "settings"
+  | "loginPreview"
   | "keys"
   | "credentials"
   | "roles"

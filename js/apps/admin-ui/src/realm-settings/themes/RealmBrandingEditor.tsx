@@ -80,14 +80,36 @@ export function RealmBrandingEditor({ realm }: { realm: RealmRepresentation }) {
   );
 }
 
+export function ClientLoginThemePreview({
+  clientId,
+  loginTheme,
+}: {
+  clientId: string;
+  loginTheme?: string;
+}) {
+  const { realm: realmName } = useRealm();
+
+  return (
+    <RealmBrandingForm
+      key={`${realmName}:${clientId}`}
+      realmName={realmName}
+      clientId={clientId}
+      theme={loginTheme}
+      initialBranding={{}}
+    />
+  );
+}
+
 function RealmBrandingForm({
   realmName,
   initialBranding,
   theme,
+  clientId,
 }: {
   realmName: string;
   initialBranding: Branding;
   theme?: string;
+  clientId?: string;
 }) {
   const { t } = useTranslation();
   const { adminClient } = useAdminClient();
@@ -119,19 +141,20 @@ function RealmBrandingForm({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const changed = BRANDING_FIELDS.some(
-    (field) => branding[field] !== savedBranding[field],
-  );
+  const readOnly = clientId !== undefined;
+  const changed =
+    !readOnly &&
+    BRANDING_FIELDS.some((field) => branding[field] !== savedBranding[field]);
 
   const projectBranding = () => {
     const root = frame.current?.contentDocument?.documentElement;
-    if (root) applyBrandingTokens(root, branding);
+    if (!readOnly && root) applyBrandingTokens(root, branding);
   };
 
   useEffect(() => {
     const root = frame.current?.contentDocument?.documentElement;
-    if (root) applyBrandingTokens(root, branding);
-  }, [branding]);
+    if (!readOnly && root) applyBrandingTokens(root, branding);
+  }, [branding, readOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,7 +173,9 @@ function RealmBrandingForm({
               "Content-Type": "application/json",
               ...getAuthorizationHeaders(await adminClient.getAccessToken()),
             },
-            body: JSON.stringify({ page, primaryColor: null }),
+            body: JSON.stringify(
+              readOnly ? { page, clientId } : { page, primaryColor: null },
+            ),
           },
           adminClient.getFetch(),
         );
@@ -164,9 +189,10 @@ function RealmBrandingForm({
     };
     void loadPreview();
     return () => controller.abort();
-  }, [adminClient, realmName, theme, page]);
+  }, [adminClient, realmName, theme, page, clientId, readOnly]);
 
   const save = async () => {
+    if (readOnly || !changed || saving) return;
     setSaving(true);
     try {
       // The realm API replaces the supplied attribute map; preserve other keys.
@@ -193,26 +219,30 @@ function RealmBrandingForm({
     <PageSection data-testid="quick-theme-branding">
       <div className="kc-realm-branding">
         <Toolbar
-          aria-label={t("quickThemeRealmBranding")}
+          aria-label={t(
+            readOnly ? "quickThemeClientPreview" : "quickThemeRealmBranding",
+          )}
           role="group"
           className="kc-realm-branding__toolbar"
           inset={{ default: "insetNone" }}
         >
           <ToolbarContent>
             <ToolbarGroup gap={{ default: "gapSm" }}>
-              <ToolbarItem>
-                <Button
-                  variant="secondary"
-                  icon={<RhUiSidebarIcon />}
-                  isClicked={sidebarOpen}
-                  aria-expanded={sidebarOpen}
-                  aria-controls={sidebarId}
-                  onClick={() => setSidebarOpen((open) => !open)}
-                  data-testid="quick-theme-toggle-settings"
-                >
-                  {t("quickThemeSettings")}
-                </Button>
-              </ToolbarItem>
+              {!readOnly && (
+                <ToolbarItem>
+                  <Button
+                    variant="secondary"
+                    icon={<RhUiSidebarIcon />}
+                    isClicked={sidebarOpen}
+                    aria-expanded={sidebarOpen}
+                    aria-controls={sidebarId}
+                    onClick={() => setSidebarOpen((open) => !open)}
+                    data-testid="quick-theme-toggle-settings"
+                  >
+                    {t("quickThemeSettings")}
+                  </Button>
+                </ToolbarItem>
+              )}
               <ToolbarItem>
                 <FormSelect
                   aria-label={t("quickThemePreviewPage")}
@@ -230,49 +260,53 @@ function RealmBrandingForm({
                 </FormSelect>
               </ToolbarItem>
             </ToolbarGroup>
-            <ToolbarGroup
-              align={{ default: "alignEnd" }}
-              gap={{ default: "gapSm" }}
-            >
-              {changed && (
+            {!readOnly && (
+              <ToolbarGroup
+                align={{ default: "alignEnd" }}
+                gap={{ default: "gapSm" }}
+              >
+                {changed && (
+                  <ToolbarItem>
+                    <Label isCompact color="orange">
+                      {t("quickThemeUnsaved")}
+                    </Label>
+                  </ToolbarItem>
+                )}
                 <ToolbarItem>
-                  <Label isCompact color="orange">
-                    {t("quickThemeUnsaved")}
-                  </Label>
+                  <Button
+                    data-testid="quick-theme-save"
+                    isDisabled={!changed || saving}
+                    isLoading={saving}
+                    onClick={() => void save()}
+                  >
+                    {t("quickThemeSaveBranding")}
+                  </Button>
                 </ToolbarItem>
-              )}
-              <ToolbarItem>
-                <Button
-                  data-testid="quick-theme-save"
-                  isDisabled={!changed || saving}
-                  isLoading={saving}
-                  onClick={() => void save()}
-                >
-                  {t("quickThemeSaveBranding")}
-                </Button>
-              </ToolbarItem>
-            </ToolbarGroup>
+              </ToolbarGroup>
+            )}
           </ToolbarContent>
         </Toolbar>
         <div className="kc-realm-branding__workspace">
-          <aside
-            id={sidebarId}
-            hidden={!sidebarOpen}
-            aria-label={t("quickThemeSettings")}
-            className="kc-realm-branding__sidebar"
-          >
-            <Panel variant="bordered">
-              <PanelMain>
-                <PanelMainBody>
-                  <SharedBrandingPanel
-                    branding={branding}
-                    onBrandingChange={setBranding}
-                    disabled={saving}
-                  />
-                </PanelMainBody>
-              </PanelMain>
-            </Panel>
-          </aside>
+          {!readOnly && (
+            <aside
+              id={sidebarId}
+              hidden={!sidebarOpen}
+              aria-label={t("quickThemeSettings")}
+              className="kc-realm-branding__sidebar"
+            >
+              <Panel variant="bordered">
+                <PanelMain>
+                  <PanelMainBody>
+                    <SharedBrandingPanel
+                      branding={branding}
+                      onBrandingChange={setBranding}
+                      disabled={saving}
+                    />
+                  </PanelMainBody>
+                </PanelMain>
+              </Panel>
+            </aside>
+          )}
           <div className="kc-realm-branding__preview">
             <div aria-live="polite">
               {preview.status === "loading" && (
